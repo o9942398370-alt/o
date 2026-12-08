@@ -1,44 +1,53 @@
-# F-droid.apk — پروژهٔ مدیریت سرور اندروید
+# مدیریت سرور اندروید — نام موقت
 
-> **نام برنامه موقت است و در یک به‌روزرسانی آینده تغییر خواهد کرد.**
+مخزن توسعه و انتشار نسخه‌های اولیهٔ یک برنامهٔ اندرویدی برای مدیریت محیط‌ها و سرویس‌های سروری از طریق گوشی.
 
-این مخزن برای بازسازی، توسعه و انتشار نسخه‌های اولیهٔ یک برنامهٔ اندرویدی با شناسهٔ بستهٔ فعلی `dev.servers.app` ایجاد شده است. هدف پروژه، فراهم‌کردن ابزارهایی برای اجرای محیط لینوکس و مدیریت سرویس‌های سرور روی اندروید است.
+- شناسهٔ بستهٔ گزارش‌شده: `dev.servers.app`
+- وضعیت: بازسازی و توسعهٔ اولیه
+- نام فعلی: موقت؛ تغییر نام در به‌روزرسانی آینده برنامه‌ریزی شده است.
 
-## وضعیت پروژه
+> **توجه:** نسخه‌های اولیه هنوز کامل نیستند و برای استفادهٔ نهایی یا تولیدی توصیه نمی‌شوند.
 
-پروژه در مرحلهٔ بازسازی و تکمیل قرار دارد. نسخه‌های اولیه هنوز نسخهٔ نهایی نیستند؛ ممکن است بعضی قابلیت‌ها ناقص، آزمایشی یا ناپایدار باشند و برخی بخش‌ها به اصلاح، تکمیل و آزمون بیشتری نیاز داشته باشند.
+## معرفی پروژه
 
-این نواقص بخشی از وضعیت اولیهٔ پروژه هستند و پنهان نشده‌اند. **هدف توسعه این است که مشکلات شناسایی‌شده و قابلیت‌های ناقص، با به‌روزرسانی‌های بعدی به‌تدریج برطرف و تکمیل شوند.** پایداری، سازگاری با نسخه‌های مختلف اندروید، تجربهٔ کاربری و مدیریت خطا نیز در مسیر توسعه بهبود پیدا می‌کنند.
+هدف پروژه فراهم‌کردن ابزارهای مدیریت محیط سرور در دستگاه اندرویدی است. اطلاعات بازیابی‌شده از برنامه نشان می‌دهد که بخش‌هایی از آن با محیط اجرای Linux مبتنی بر PRoot و مدیریت فرایند با پشتیبانی اختیاری Shizuku ارتباط دارند. جزئیات قابلیت‌ها و سازگاری‌ها همچنان در حال بررسی و آزمایش هستند.
+
+## وضعیت نسخه‌های اولیه
+
+نسخه‌های اولیه با هدف ارائهٔ نسخهٔ مقدماتی منتشر شده‌اند و تمام قابلیت‌ها و اصلاحات موردنظر در آن‌ها تکمیل نشده است. در این نسخه‌ها ممکن است بعضی قابلیت‌ها ناقص یا آزمایشی باشند، برخی بخش‌ها هنوز پیاده‌سازی نشده باشند، یا خطاها و مشکلات سازگاری وجود داشته باشد.
+
+برنامهٔ توسعه این است که نواقص شناسایی‌شده به‌تدریج در به‌روزرسانی‌های آینده رفع شوند، قابلیت‌های ناتمام تکمیل شوند و پایداری و سازگاری برنامه بهتر شود. زمان‌بندی قطعی برای انتشار این اصلاحات اعلام نشده است.
 
 ## تغییر نام برنامه
 
-نام فعلی برنامه موقتی است. با آماده‌شدن یکی از نسخه‌های آینده، نام برنامه تغییر خواهد کرد و نام نهایی در یادداشت انتشار همان نسخه اعلام می‌شود.
+نام فعلی برنامه موقت است و قرار است در یکی از به‌روزرسانی‌های آینده تغییر کند. نام و هویت بصری نهایی پس از آماده‌شدن نسخهٔ مربوط اعلام خواهد شد.
 
-## کد منبع و بازسازی
+## وضعیت سورس و ساخت
 
-کدهایی که با ابزارهایی مانند JADX از APK استخراج می‌شوند، خروجی decompile هستند و لزوماً همان سورس اصلی پروژه نیستند. ممکن است برای ساخت مجدد به بازسازی ساختار Gradle، بازیابی وابستگی‌ها، اصلاح کد و بررسی دارایی‌های همراه نیاز باشد.
+**در حال حاضر سورس کامل و قابل‌ساخت برنامه هنوز در این مخزن قرار نگرفته است.**
 
-**وضعیت فعلی مخزن:** مستندات پروژه ثبت شده‌اند، اما آرشیو کامل سورس بازسازی‌شده در فایل‌های قابل‌دسترسی این نشست موجود نیست؛ بنابراین هنوز کد برنامه در این مخزن بارگذاری نشده است. برای جلوگیری از انتشار کد ساختگی یا ناقص به‌عنوان سورس واقعی، فقط پس از در دسترس بودن و بررسی فایل‌های واقعی پروژه، آن‌ها اضافه خواهند شد.
+اطلاعات موجود از بررسی APK و خروجی دیکامپایل JADX به دست آمده‌اند. کد دیکامپایل‌شده معادل سورس اصلی توسعه‌دهنده نیست و ممکن است شامل آثار دیکامپایل، کلاس‌های تولیدشده، وابستگی‌های نامشخص یا خطاهای ساخت باشد. برای انتشار سورس کامل، لازم است فایل‌های بازیابی‌شده، تنظیمات پروژهٔ Android/Gradle و وابستگی‌ها وارد و بررسی شوند و سپس ساخت موفق و قابل‌تکرار تأیید شود.
 
-- [وضعیت بازسازی سورس](docs/SOURCE_STATUS.md)
-- [نقشهٔ راه توسعه](docs/ROADMAP.md)
-
-## گزارش مشکل
-
-برای گزارش ایراد، نسخهٔ برنامه، نسخهٔ اندروید، مدل دستگاه و مراحل بازتولید مشکل را در بخش [Issues](../../issues) بنویسید. لطفاً رمز عبور، توکن، کلید خصوصی یا فایل keystore را در Issue یا مخزن عمومی منتشر نکنید.
+تا پیش از انجام این مراحل، این مخزن را نباید سورس کامل یا یک پروژهٔ آمادهٔ ساخت در نظر گرفت. وضعیت جزئی‌تر در [گزارش توسعه](docs/DEVELOPMENT_STATUS.md) و [یادداشت‌های بازیابی سورس](docs/SOURCE_RECOVERY.md) ثبت شده است.
 
 ## وضعیت F-Droid
 
-این مخزن به‌معنی انتشار یا تأیید برنامه در مخزن رسمی F-Droid نیست. برای اقدام در این زمینه، ابتدا باید سورس کامل و قابل‌ساخت، مجوز انتشار، وابستگی‌ها و فرایند ساخت قابل‌بررسی آماده شوند.
+وجود عبارت F-Droid در نام این مخزن به معنی پذیرش یا انتشار برنامه در فهرست رسمی F-Droid نیست. تکمیل سورس، تعیین مجوز مناسب، امکان ساخت مستقل و قابل‌تکرار و بررسی الزامات F-Droid پیش‌نیازهای هرگونه ارسال رسمی هستند.
+
+## گزارش خطا و پیشنهاد
+
+برای گزارش مشکل، لطفاً نسخهٔ برنامه، نسخهٔ اندروید، مدل دستگاه و مراحل بازتولید خطا را در بخش [Issues](../../issues) بنویسید. هرگز رمز عبور، توکن، کلید خصوصی یا فایل keystore را منتشر نکنید.
+
+## مجوز
+
+مجوز انتشار هنوز مشخص نشده است. تا زمان درج یک مجوز معتبر و تأیید حقوق انتشار کد و اجزای همراه آن، مجازبودن استفادهٔ مجدد یا بازنشر را فرض نکنید.
 
 ---
 
 ## English
 
-This repository tracks the reconstruction and development of an Android server-management application. The current package ID is `dev.servers.app`. The app's current name is temporary and **will change in a future update**.
+This is an early-stage Android server-management application project. The first builds are incomplete and may contain unfinished or experimental features. Known gaps are intended to be addressed progressively through future updates.
 
-The first versions are incomplete and experimental. Some features may be unfinished or unstable. The project aims to address known gaps incrementally through future updates and improve compatibility, reliability, error handling, and usability.
+The current app name is temporary and is planned to change in a future update. The complete, buildable application source has **not yet been committed**. Current recovery information is based on APK inspection and JADX decompilation; decompiled output is not equivalent to the original source. No clean or reproducible build is claimed yet.
 
-The available JADX output is decompiled material, not necessarily the original project source. **The complete reconstructed source archive is not currently available in this session, so application source files have not yet been committed here.** Real source files will be added after they are available and reviewed; placeholder code will not be presented as the actual application source.
-
-This repository is not an official F-Droid listing. A complete buildable source tree, suitable licensing, dependency review, and a verifiable build process are required before submission.
+This repository is not an announcement of acceptance into the official F-Droid catalogue.
