@@ -1,39 +1,39 @@
-# وضعیت توسعه و انتشار
+# Development and Release Status
 
-آخرین بازبینی: 2026-12-08
+Last reviewed: 2026-12-08
 
-## هویت فعلی
+## Current Identity
 
-- شناسهٔ بستهٔ گزارش‌شده در Manifest بازیابی‌شده: `dev.servers.app`
-- نسخهٔ گزارش‌شده در Manifest: `0.0.0` با کد نسخهٔ 0
-- مقدار جداگانهٔ گزارش‌شده در BuildConfig: `0.2.2` با کد نسخهٔ 22
-- اختلاف این دو مقدار نسخه هنوز بررسی و حل نشده است.
-- نام فعلی برنامه موقت است و تغییر نام در یکی از به‌روزرسانی‌های آینده در نظر گرفته شده است.
+- **Package ID reported in the recovered manifest:** `dev.servers.app`
+- **Version reported in the manifest:** `0.0.0`, version code 0
+- **Separate value reported in BuildConfig:** `0.2.2`, version code 22
+- The discrepancy between these version values has not yet been investigated or resolved.
+- The current app name is temporary, and a name change is planned for a future update.
 
-## کیفیت نسخه‌های اولیه
+## Quality of Initial Versions
 
-نسخه‌های اولیه، نسخه‌های مقدماتی و ناقص هستند. ممکن است برخی قابلیت‌ها وجود نداشته باشند، کامل نشده باشند، آزمایشی باشند یا روی بعضی نسخه‌ها و دستگاه‌های اندرویدی به‌درستی کار نکنند.
+The initial versions are preliminary and incomplete. Some features may be missing, unfinished, experimental, or may not work correctly on certain Android versions and devices.
 
-هدف توسعه این است که مشکلات شناخته‌شده به‌تدریج در به‌روزرسانی‌های آینده برطرف شوند و قابلیت‌های ناتمام تکمیل شوند. این هدف به معنی تضمین تاریخ انتشار مشخص نیست.
+The development goal is to resolve known issues progressively in future updates and complete unfinished features. This goal does not guarantee a specific release date.
 
-## وضعیت سورس
+## Source Code Status
 
-**در حال حاضر سورس کامل برنامه در این مخزن وجود ندارد.**
+**The complete application source code is not currently present in this repository.**
 
-اطلاعات بازیابی‌شده از خروجی JADX به دست آمده است. خروجی دیکامپایل‌شده سورس اصلی پروژه نیست. برای آماده‌شدن سورس قابل‌ساخت باید:
+The recovered information comes from JADX output. Decompiled output is not the original project source. Preparing buildable source requires the following work:
 
-1. تمام پوشه‌های بازیابی‌شدهٔ `sources/` و `resources/` وارد پروژه شوند.
-2. ساختار پروژهٔ Android و تنظیمات Gradle بازسازی و وابستگی‌ها شناسایی شوند.
-3. کدهای دارای آثار دیکامپایل بررسی و اصلاح شوند.
-4. ساخت برنامه و اجرای قابلیت‌های اصلی روی دستگاه‌های هدف آزمایش شود.
-5. فرایند ساخت قابل‌تکرار مستند و نتیجهٔ آن بررسی شود.
+1. Add all recovered `sources/` and `resources/` directories to the project.
+2. Reconstruct the Android project structure and Gradle configuration, and identify dependencies.
+3. Review and repair code affected by decompilation artifacts.
+4. Build the application and test its main features on target devices.
+5. Document a reproducible build process and verify its results.
 
-در این مرحله ادعای ساخت موفق یا ساخت قابل‌بازتولید وجود ندارد.
+At this stage, no successful build or reproducible build is claimed.
 
-## آمادگی برای F-Droid
+## F-Droid Readiness
 
-این پروژه به‌عنوان برنامهٔ پذیرفته‌شده یا منتشرشده در فهرست رسمی F-Droid معرفی نمی‌شود. پیش از هرگونه ارسال رسمی، سورس کامل، مجوز متن‌باز معتبر، امکان ساخت مستقل و قابل‌تکرار و الزامات مربوط باید بررسی شوند.
+This project is not represented as an application that has been accepted into or published in the official F-Droid catalogue. Before any official submission, the complete source, a valid open-source license, an independent and reproducible build, and the applicable requirements must be reviewed.
 
-## حفاظت از اطلاعات محرمانه
+## Protection of Confidential Information
 
-فایل keystore، کلید خصوصی، رمز عبور، توکن دسترسی و فایل‌های حاوی اطلاعات اعتبارنامه نباید در این مخزن قرار بگیرند. اطلاعات امضای APK باید خارج از مخزن عمومی و در محیط امن نگهداری شوند.
+Keystore files, private keys, passwords, access tokens, and files containing credentials must not be added to this repository. APK-signing information must be kept outside the public repository in a secure environment.
