@@ -1,53 +1,43 @@
-# مدیریت سرور اندروید — نام موقت
+# Android Server Manager — Temporary Name
 
-مخزن توسعه و انتشار نسخه‌های اولیهٔ یک برنامهٔ اندرویدی برای مدیریت محیط‌ها و سرویس‌های سروری از طریق گوشی.
+An early-stage Android application project intended to manage server environments and server-related services from an Android device.
 
-- شناسهٔ بستهٔ گزارش‌شده: `dev.servers.app`
-- وضعیت: بازسازی و توسعهٔ اولیه
-- نام فعلی: موقت؛ تغییر نام در به‌روزرسانی آینده برنامه‌ریزی شده است.
+- **Reported package ID:** `dev.servers.app`
+- **Project status:** Initial recovery and development
+- **Current app name:** Temporary; a name change is planned for a future update.
 
-> **توجه:** نسخه‌های اولیه هنوز کامل نیستند و برای استفادهٔ نهایی یا تولیدی توصیه نمی‌شوند.
+> **Notice:** The initial versions are incomplete and are not recommended for production use.
 
-## معرفی پروژه
+## Project Overview
 
-هدف پروژه فراهم‌کردن ابزارهای مدیریت محیط سرور در دستگاه اندرویدی است. اطلاعات بازیابی‌شده از برنامه نشان می‌دهد که بخش‌هایی از آن با محیط اجرای Linux مبتنی بر PRoot و مدیریت فرایند با پشتیبانی اختیاری Shizuku ارتباط دارند. جزئیات قابلیت‌ها و سازگاری‌ها همچنان در حال بررسی و آزمایش هستند.
+The project aims to provide tools for managing server environments on Android. Information recovered from the application indicates that some components are related to a PRoot-based Linux runtime and process management with optional Shizuku support. Features and compatibility are still being reviewed and tested.
 
-## وضعیت نسخه‌های اولیه
+## Status of Initial Versions
 
-نسخه‌های اولیه با هدف ارائهٔ نسخهٔ مقدماتی منتشر شده‌اند و تمام قابلیت‌ها و اصلاحات موردنظر در آن‌ها تکمیل نشده است. در این نسخه‌ها ممکن است بعضی قابلیت‌ها ناقص یا آزمایشی باشند، برخی بخش‌ها هنوز پیاده‌سازی نشده باشند، یا خطاها و مشکلات سازگاری وجود داشته باشد.
+The initial versions are preliminary releases. They do not include every planned feature or fix. Some features may be incomplete, experimental, or not yet implemented. Bugs and compatibility issues may also be present.
 
-برنامهٔ توسعه این است که نواقص شناسایی‌شده به‌تدریج در به‌روزرسانی‌های آینده رفع شوند، قابلیت‌های ناتمام تکمیل شوند و پایداری و سازگاری برنامه بهتر شود. زمان‌بندی قطعی برای انتشار این اصلاحات اعلام نشده است.
+The development goal is to address identified issues progressively in future updates, complete unfinished features, and improve application stability and compatibility. No fixed release schedule is promised for these changes.
 
-## تغییر نام برنامه
+## App Name
 
-نام فعلی برنامه موقت است و قرار است در یکی از به‌روزرسانی‌های آینده تغییر کند. نام و هویت بصری نهایی پس از آماده‌شدن نسخهٔ مربوط اعلام خواهد شد.
+The current app name is temporary. A name change is planned for a future update. The final name and visual identity will be announced when that update is ready.
 
-## وضعیت سورس و ساخت
+## Source Code and Build Status
 
-**در حال حاضر سورس کامل و قابل‌ساخت برنامه هنوز در این مخزن قرار نگرفته است.**
+**The complete, buildable application source is not currently available in this repository.**
 
-اطلاعات موجود از بررسی APK و خروجی دیکامپایل JADX به دست آمده‌اند. کد دیکامپایل‌شده معادل سورس اصلی توسعه‌دهنده نیست و ممکن است شامل آثار دیکامپایل، کلاس‌های تولیدشده، وابستگی‌های نامشخص یا خطاهای ساخت باشد. برای انتشار سورس کامل، لازم است فایل‌های بازیابی‌شده، تنظیمات پروژهٔ Android/Gradle و وابستگی‌ها وارد و بررسی شوند و سپس ساخت موفق و قابل‌تکرار تأیید شود.
+The available recovery information is based on APK inspection and JADX decompilation. Decompiled output is not equivalent to the original developer source and may contain decompilation artifacts, generated classes, unidentified dependencies, or build errors. Preparing a complete source release requires adding and reviewing the recovered files, Android/Gradle project configuration, and dependencies, followed by a successful and reproducible build.
 
-تا پیش از انجام این مراحل، این مخزن را نباید سورس کامل یا یک پروژهٔ آمادهٔ ساخت در نظر گرفت. وضعیت جزئی‌تر در [گزارش توسعه](docs/DEVELOPMENT_STATUS.md) و [یادداشت‌های بازیابی سورس](docs/SOURCE_RECOVERY.md) ثبت شده است.
+Until those steps are complete, this repository must not be considered a complete source release or a build-ready project. See the [development status](docs/DEVELOPMENT_STATUS.md), [source recovery notes](docs/SOURCE_RECOVERY.md), and [recovery report](docs/RECOVERY-REPORT.md).
 
-## وضعیت F-Droid
+## F-Droid Status
 
-وجود عبارت F-Droid در نام این مخزن به معنی پذیرش یا انتشار برنامه در فهرست رسمی F-Droid نیست. تکمیل سورس، تعیین مجوز مناسب، امکان ساخت مستقل و قابل‌تکرار و بررسی الزامات F-Droid پیش‌نیازهای هرگونه ارسال رسمی هستند.
+The repository name does not mean that the application has been accepted into or published in the official F-Droid catalogue. A complete source tree, an appropriate license, an independently reproducible build, and compliance with F-Droid requirements must be established before an official submission can be considered.
 
-## گزارش خطا و پیشنهاد
+## Bug Reports and Suggestions
 
-برای گزارش مشکل، لطفاً نسخهٔ برنامه، نسخهٔ اندروید، مدل دستگاه و مراحل بازتولید خطا را در بخش [Issues](../../issues) بنویسید. هرگز رمز عبور، توکن، کلید خصوصی یا فایل keystore را منتشر نکنید.
+To report an issue, include the app version, Android version, device model, and steps to reproduce the problem in [GitHub Issues](../../issues). Never publish passwords, access tokens, private keys, or keystore files.
 
-## مجوز
+## License
 
-مجوز انتشار هنوز مشخص نشده است. تا زمان درج یک مجوز معتبر و تأیید حقوق انتشار کد و اجزای همراه آن، مجازبودن استفادهٔ مجدد یا بازنشر را فرض نکنید.
-
----
-
-## English
-
-This is an early-stage Android server-management application project. The first builds are incomplete and may contain unfinished or experimental features. Known gaps are intended to be addressed progressively through future updates.
-
-The current app name is temporary and is planned to change in a future update. The complete, buildable application source has **not yet been committed**. Current recovery information is based on APK inspection and JADX decompilation; decompiled output is not equivalent to the original source. No clean or reproducible build is claimed yet.
-
-This repository is not an announcement of acceptance into the official F-Droid catalogue.
+The distribution license has not yet been established. Do not assume that reuse or redistribution is permitted until a valid license is added and the rights to distribute the code and bundled components have been verified.
