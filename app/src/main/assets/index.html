@@ -3,92 +3,192 @@
 <head>
 <meta charset="utf-8">
 <title>⊙</title>
-<meta name="claude:search" content="A minimal monochrome walking game named ⊙. You stand on an endless flat black plane under a plain white sky, with a single white circle marking the starting point. A virtual joystick moves you forward and back and turns you. A quiet exploration toy, similar to a first-person walking simulator.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-/* The game is deliberately white sky / black ground in every theme */
 :root{--sky:#fff;--ground:#000;color-scheme:light}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--sky);overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-#stick{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);width:140px;height:140px;margin-left:-70px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(255,255,255,.08);touch-action:none}
-#knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,255,255,.85)}
-#splash{position:fixed;inset:0;background:var(--sky);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity 1.2s ease;pointer-events:none}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--sky);overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;touch-action:none}
+#stick{position:fixed;z-index:5;left:22px;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);width:132px;height:132px;border-radius:50%;border:2px solid rgba(255,255,255,.72);background:rgba(255,255,255,.10);touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 1px 8px rgba(0,0,0,.28)}
+#place{position:fixed;z-index:6;right:22px;bottom:calc(env(safe-area-inset-bottom,0px) + 43px);min-width:102px;height:48px;padding:0 14px;border:2px solid #000;border-radius:10px;background:#fff;color:#000;font:600 15px system-ui,sans-serif;touch-action: manipulation}
+#place:active{transform:scale(.96)}
+#hint{position:fixed;z-index:4;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);padding:6px 10px;border-radius:8px;background:rgba(0,0,0,.72);color:#fff;font:12px system-ui,sans-serif;white-space:nowrap;pointer-events:none}
+#splash{position:fixed;z-index:10;inset:0;background:var(--sky);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity 1.2s ease;pointer-events:none}
 #splash.off{opacity:0}
-#splash img{width:min(56vw,260px);height:auto}
-#splash b{font:400 56px/1 system-ui,sans-serif;color:#000}
+#splash img{width:min(38vw,220px);height:auto}
+#splash b{font:400 48px/1 system-ui,sans-serif;color:#000}
+@media (max-height:420px){#stick{width:104px;height:104px;left:14px;bottom:14px}#knob{width:44px;height:44px;margin:-22px 0 0 -22px}#place{right:14px;bottom:18px;height:42px}#hint{top:7px}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="stick"><div id="knob"></div></div>
+<button id="place" type="button">بلوک سفید +</button>
+<div id="hint">برای نگاه بالا و پایین، صفحه را بکش</div>
 <div id="splash"><img alt="" src="logo.png"><b>⊙</b></div>
 <script>
+'use strict';
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-let W,H;
-function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0)}
-addEventListener('resize',size);size();
+let W=0,H=0,D=1,focal=1;
+const FOV=110, EYE=1.6, NEAR=.12, R=2.5;
+const DEG=Math.PI/180;
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function size(){
+  D=Math.min(window.devicePixelRatio||1,2);
+  W=window.innerWidth;H=window.innerHeight;
+  cv.width=Math.round(W*D);cv.height=Math.round(H*D);
+  ctx.setTransform(D,0,0,D,0,0);
+  focal=(W/2)/Math.tan(FOV*DEG/2);
+}
+addEventListener('resize',size,{passive:true});size();
 
-let px=0,pz=0,th=0;
-const EYE=1.6,R=2.5,NEAR=0.1;
-
-// joystick: up/down = walk, left/right = turn
+let px=0,pz=0,th=0,pitch=0;
+const blocks=[];
 const st=document.getElementById('stick'),kn=document.getElementById('knob');
 let sx=0,sy=0,pid=null;
 function setStick(e){
   const r=st.getBoundingClientRect(),max=r.width/2-8;
   let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
-  const d=Math.hypot(dx,dy);if(d>max){dx*=max/d;dy*=max/d}
+  const d=Math.hypot(dx,dy);
+  if(d>max){dx*=max/d;dy*=max/d}
   sx=dx/max;sy=-dy/max;
   kn.style.transform='translate('+dx+'px,'+dy+'px)';
 }
 function endStick(){pid=null;sx=sy=0;kn.style.transform='none'}
-st.addEventListener('pointerdown',e=>{pid=e.pointerId;st.setPointerCapture(pid);setStick(e)});
+st.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();pid=e.pointerId;st.setPointerCapture(pid);setStick(e)});
 st.addEventListener('pointermove',e=>{if(e.pointerId===pid)setStick(e)});
 st.addEventListener('pointerup',e=>{if(e.pointerId===pid)endStick()});
 st.addEventListener('pointercancel',e=>{if(e.pointerId===pid)endStick()});
 
-const keys={};
-addEventListener('keydown',e=>keys[e.key.toLowerCase()]=1);
-addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+// Drag on the play area to look up/down and turn left/right.
+let lookId=null,lastX=0,lastY=0;
+cv.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;
+  cv.setPointerCapture(lookId);
+});
+cv.addEventListener('pointermove',e=>{
+  if(e.pointerId!==lookId)return;
+  const dx=e.clientX-lastX,dy=e.clientY-lastY;
+  lastX=e.clientX;lastY=e.clientY;
+  th+=dx*.004;
+  pitch=clamp(pitch-dy*.004,-.72,.72);
+});
+function endLook(e){if(e.pointerId===lookId)lookId=null}
+cv.addEventListener('pointerup',endLook);
+cv.addEventListener('pointercancel',endLook);
 
-function draw(){
-  const hz=H/2,f=W*0.65;
-  ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
-  ctx.fillStyle='#000';ctx.fillRect(0,hz,W,H-hz);
-  const s=Math.sin(th),c=Math.cos(th),N=120,poly=[];
-  for(let i=0;i<N;i++){
-    const a=i/N*6.28319,dx=Math.cos(a)*R-px,dz=Math.sin(a)*R-pz;
-    poly.push([dx*c-dz*s,dx*s+dz*c]);
-  }
+const keys={};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
+
+function cameraPoint(x,y,z){
+  const dx=x-px,dz=z-pz,s=Math.sin(th),c=Math.cos(th);
+  const right=dx*c-dz*s;
+  const forward=dx*s+dz*c;
+  const h=y-EYE,sp=Math.sin(pitch),cp=Math.cos(pitch);
+  return [right,-sp*forward+cp*h,cp*forward+sp*h];
+}
+function clipNear(poly){
   const out=[];
-  for(let i=0;i<N;i++){
-    const A=poly[i],B=poly[(i+1)%N],ai=A[1]>=NEAR,bi=B[1]>=NEAR;
-    if(ai)out.push(A);
-    if(ai!==bi){const k=(NEAR-A[1])/(B[1]-A[1]);out.push([A[0]+k*(B[0]-A[0]),NEAR])}
+  for(let i=0;i<poly.length;i++){
+    const a=poly[i],b=poly[(i+1)%poly.length];
+    const ia=a[2]>=NEAR,ib=b[2]>=NEAR;
+    if(ia)out.push(a);
+    if(ia!==ib){
+      const k=(NEAR-a[2])/(b[2]-a[2]);
+      out.push([a[0]+k*(b[0]-a[0]),a[1]+k*(b[1]-a[1]),NEAR]);
+    }
   }
-  if(out.length>2){
-    ctx.fillStyle='#fff';ctx.beginPath();
-    out.forEach((p,i)=>{const X=W/2+f*p[0]/p[1],Y=hz+f*EYE/p[1];i?ctx.lineTo(X,Y):ctx.moveTo(X,Y)});
-    ctx.closePath();ctx.fill();
+  return out;
+}
+function drawPolygon(world,fill,stroke){
+  const clipped=clipNear(world.map(p=>cameraPoint(p[0],p[1],p[2])));
+  if(clipped.length<3)return;
+  ctx.beginPath();
+  for(let i=0;i<clipped.length;i++){
+    const p=clipped[i],X=W/2+focal*p[0]/p[2],Y=H/2-focal*p[1]/p[2];
+    if(i===0)ctx.moveTo(X,Y);else ctx.lineTo(X,Y);
+  }
+  ctx.closePath();
+  ctx.fillStyle=fill;ctx.fill();
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1.5;ctx.stroke()}
+}
+function drawGroundMarker(){
+  const poly=[];
+  for(let i=0;i<120;i++){
+    const a=i/120*Math.PI*2;
+    poly.push([Math.cos(a)*R,0,Math.sin(a)*R]);
+  }
+  drawPolygon(poly,'#fff','#fff');
+}
+function drawBlocks(){
+  const faces=[];
+  const faceIndices=[[4,5,6,7],[1,2,6,5],[0,4,7,3],[3,2,6,7],[0,1,5,4],[0,3,2,1]];
+  for(const b of blocks){
+    const x=b.x,z=b.z,s=.5;
+    const verts=[
+      [x-s,0,z-s],[x+s,0,z-s],[x+s,0,z+s],[x-s,0,z+s],
+      [x-s,1,z-s],[x+s,1,z-s],[x+s,1,z+s],[x-s,1,z+s]
+    ].map(p=>cameraPoint(p[0],p[1],p[2]));
+    for(const ids of faceIndices){
+      const ps=ids.map(i=>verts[i]);
+      faces.push({ps,depth:ps.reduce((n,p)=>n+p[2],0)/ps.length});
+    }
+  }
+  faces.sort((a,b)=>b.depth-a.depth);
+  for(const f of faces){
+    const clipped=clipNear(f.ps);
+    if(clipped.length<3)continue;
+    ctx.beginPath();
+    for(let i=0;i<clipped.length;i++){
+      const p=clipped[i],X=W/2+focal*p[0]/p[2],Y=H/2-focal*p[1]/p[2];
+      if(i===0)ctx.moveTo(X,Y);else ctx.lineTo(X,Y);
+    }
+    ctx.closePath();ctx.fillStyle='#fff';ctx.fill();
+    ctx.strokeStyle='#000';ctx.lineWidth=1.5;ctx.stroke();
   }
 }
+function addBlock(){
+  const distance=2.8;
+  let bx=Math.round((px+Math.sin(th)*distance)*2)/2;
+  let bz=Math.round((pz+Math.cos(th)*distance)*2)/2;
+  if(Math.hypot(bx-px,bz-pz)<1.4){
+    bx=Math.round((px+Math.sin(th)*(distance+1))*2)/2;
+    bz=Math.round((pz+Math.cos(th)*(distance+1))*2)/2;
+  }
+  if(blocks.some(b=>Math.hypot(b.x-bx,b.z-bz)<.85))return;
+  if(blocks.length<200)blocks.push({x:bx,z:bz});
+}
+const place=document.getElementById('place');
+place.addEventListener('pointerdown',e=>e.stopPropagation());
+place.addEventListener('click',addBlock);
 
+function draw(){
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  const horizon=H/2+focal*Math.tan(pitch);
+  const groundY=clamp(horizon,0,H);
+  ctx.fillStyle='#000';ctx.fillRect(0,groundY,W,H-groundY);
+  drawGroundMarker();
+  drawBlocks();
+}
 let last=performance.now();
 function frame(t){
-  const dt=Math.min((t-last)/1000,0.05);last=t;
+  const dt=Math.min((t-last)/1000,.05);last=t;
   let ix=sx,iy=sy;
   if(pid===null){
     ix=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0);
     iy=(keys.arrowup||keys.w?1:0)-(keys.arrowdown||keys.s?1:0);
   }
-  if(Math.abs(ix)<0.1)ix=0;
-  if(Math.abs(iy)<0.1)iy=0;
+  if(Math.abs(ix)<.1)ix=0;if(Math.abs(iy)<.1)iy=0;
   th+=ix*1.8*dt;
-  const v=iy*6*dt;px+=Math.sin(th)*v;pz+=Math.cos(th)*v;
+  const v=iy*4.5*dt;
+  px+=Math.sin(th)*v;pz+=Math.cos(th)*v;
   draw();requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-setTimeout(()=>document.getElementById('splash').classList.add('off'),1800);
+setTimeout(()=>document.getElementById('splash').classList.add('off'),1500);
 </script>
 </body>
 </html>
