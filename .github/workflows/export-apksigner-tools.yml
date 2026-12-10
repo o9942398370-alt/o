@@ -37,6 +37,7 @@ jobs:
           cp "$ANDROID_HOME/build-tools/34.0.0/apksigner" signing-tools/
           cp "$ANDROID_HOME/build-tools/34.0.0/zipalign" signing-tools/
           cp -a "$ANDROID_HOME/build-tools/34.0.0/lib" signing-tools/
+          if [ -d "$ANDROID_HOME/build-tools/34.0.0/lib64" ]; then cp -a "$ANDROID_HOME/build-tools/34.0.0/lib64" signing-tools/; fi
           tar -czf apksigner-tools.tar.gz -C signing-tools .
 
       - name: Upload signing utilities
