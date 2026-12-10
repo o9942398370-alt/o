@@ -47,3 +47,5 @@ jobs:
           path: apksigner-tools.tar.gz
           if-no-files-found: error
           retention-days: 1
+
+# Refresh signing utilities bundle for APK alignment repair.
