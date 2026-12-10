@@ -1,194 +1,76 @@
-<!DOCTYPE html>
-<html lang="fa">
-<head>
-<meta charset="utf-8">
-<title>⊙</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>O Game</title>
 <style>
-:root{--sky:#fff;--ground:#000;color-scheme:light}
-*{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--sky);overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;touch-action:none}
-#stick{position:fixed;z-index:5;left:22px;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);width:132px;height:132px;border-radius:50%;border:2px solid rgba(255,255,255,.72);background:rgba(255,255,255,.10);touch-action:none}
-#knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(255,255,255,.9);box-shadow:0 1px 8px rgba(0,0,0,.28)}
-#place{position:fixed;z-index:6;right:22px;bottom:calc(env(safe-area-inset-bottom,0px) + 43px);min-width:102px;height:48px;padding:0 14px;border:2px solid #000;border-radius:10px;background:#fff;color:#000;font:600 15px system-ui,sans-serif;touch-action: manipulation}
-#place:active{transform:scale(.96)}
-#hint{position:fixed;z-index:4;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);padding:6px 10px;border-radius:8px;background:rgba(0,0,0,.72);color:#fff;font:12px system-ui,sans-serif;white-space:nowrap;pointer-events:none}
-#splash{position:fixed;z-index:10;inset:0;background:var(--sky);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity 1.2s ease;pointer-events:none}
-#splash.off{opacity:0}
-#splash img{width:min(38vw,220px);height:auto}
-#splash b{font:400 48px/1 system-ui,sans-serif;color:#000}
-@media (max-height:420px){#stick{width:104px;height:104px;left:14px;bottom:14px}#knob{width:44px;height:44px;margin:-22px 0 0 -22px}#place{right:14px;bottom:18px;height:42px}#hint{top:7px}}
-</style>
-</head>
-<body>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:system-ui,sans-serif;touch-action:none;user-select:none}button,input,select{font:inherit}button{cursor:pointer}.hidden{display:none!important}
+.screen{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;background:#000;overflow:auto}.panel{width:min(550px,94vw);max-height:92vh;overflow:auto;border:1px solid #555;border-radius:17px;padding:clamp(18px,4vw,32px);background:#080808}.brand{text-align:center;font-size:clamp(36px,7vw,58px);letter-spacing:.08em;margin:0}.sub{text-align:center;color:#999;margin:8px 0 24px}.menuButtons{display:grid;gap:11px}.primary,.secondary{min-height:48px;border:1px solid #ddd;border-radius:10px;padding:10px 16px;font-weight:700;background:#fff;color:#000}.secondary{background:#111;color:#fff;border-color:#666}.screenTitle{font-size:24px;margin:0 0 18px}.formRow{display:grid;gap:8px;margin:17px 0}.formRow label{font-weight:650}.formRow input[type=text],.formRow select{height:46px;border:1px solid #666;border-radius:9px;background:#111;color:#fff;padding:0 11px}.formRow input[type=range]{width:100%;accent-color:#fff}.rangeLine{display:flex;justify-content:space-between;color:#aaa;font-size:12px}.screenActions{display:flex;gap:10px;margin-top:20px}.screenActions button{flex:1}.worldRow{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid #444;border-radius:9px;margin:8px 0}.worldName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.smallBtn{border:1px solid #777;border-radius:8px;padding:8px 10px;background:#151515;color:#fff}.empty{text-align:center;color:#888;padding:18px}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;background:#000}#gameUI{position:fixed;inset:0;z-index:5;pointer-events:none}
+#stick{position:absolute;left:22px;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);width:130px;height:130px;border:2px solid #aaa;border-radius:50%;background:#ffffff12;pointer-events:auto;touch-action:none}#knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#fff}
+#topBar{position:absolute;left:14px;right:14px;top:calc(env(safe-area-inset-top,0px) + 12px);display:flex;align-items:center;justify-content:space-between}.hudBtn{pointer-events:auto;min-height:42px;padding:7px 13px;border:1px solid #aaa;border-radius:9px;color:#fff;background:#000d;font-weight:700}#worldLabel{max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:7px 10px;border-radius:8px;background:#000b;color:#ddd;font-size:13px}#inventoryBtn{font-size:25px;min-width:50px;line-height:18px}
+#lookHint{position:absolute;top:calc(env(safe-area-inset-top,0px) + 62px);left:50%;transform:translateX(-50%);white-space:nowrap;border-radius:8px;padding:6px 10px;background:#000b;color:#ddd;font-size:12px}
+#placeBtn{position:absolute;right:22px;bottom:calc(env(safe-area-inset-bottom,0px) + 25px);min-height:46px;padding:0 15px;border:1px solid #fff;border-radius:10px;background:#fff;color:#000;font-weight:750;pointer-events:auto}
+#playerMark{position:absolute;left:50%;bottom:15px;transform:translateX(-50%);width:15px;height:15px;border:2px solid #fff;background:#fff;box-shadow:0 0 0 2px #000}
+#inventoryPanel{position:absolute;right:17px;bottom:calc(env(safe-area-inset-bottom,0px) + 82px);width:min(310px,84vw);padding:12px;border:1px solid #777;border-radius:12px;background:#080808f7;display:grid;grid-template-columns:1fr 1fr;gap:8px;pointer-events:auto}.inventoryTitle{grid-column:1/-1;color:#bbb;font-size:12px;font-weight:750}.itemBtn{min-height:68px;border:1px solid #666;border-radius:9px;background:#151515;color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;font-size:12px}.itemBtn.selected{border:2px solid #fff;background:#292929}.itemIcon{font-size:24px;line-height:1}
+#notice{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 165px);transform:translateX(-50%);padding:7px 11px;border-radius:8px;background:#000e;font-size:12px;opacity:0;transition:opacity .2s;white-space:nowrap}
+@media(max-height:460px){#stick{width:98px;height:98px;left:13px;bottom:12px}#knob{width:42px;height:42px;margin:-21px}#placeBtn{right:13px;bottom:14px;min-height:40px}#inventoryPanel{bottom:68px}#playerMark{bottom:7px}#lookHint{top:55px}}
+</style></head><body>
 <canvas id="c"></canvas>
-<div id="stick"><div id="knob"></div></div>
-<button id="place" type="button">بلوک سفید +</button>
-<div id="hint">برای نگاه بالا و پایین، صفحه را بکش</div>
-<div id="splash"><img alt="" src="logo.png"><b>⊙</b></div>
+<section id="mainMenu" class="screen"><div class="panel"><h1 class="brand">O GAME</h1><p class="sub" data-t="subtitle">A quiet black world. Build and explore.</p><div class="menuButtons"><button id="createWorldBtn" class="primary" data-t="createWorld">Create World</button><button id="selectWorldBtn" class="secondary" data-t="selectWorld">Select World</button><button id="settingsBtn" class="secondary" data-t="settings">Settings</button></div><p class="sub" style="font-size:12px;margin:22px 0 0" data-t="localSave">Worlds are saved on this device.</p></div></section>
+<section id="createScreen" class="screen hidden"><div class="panel"><h2 class="screenTitle" data-t="createWorld">Create World</h2><div class="formRow"><label for="worldNameInput" data-t="worldName">World name</label><input id="worldNameInput" type="text" maxlength="28" autocomplete="off"></div><div class="screenActions"><button id="createConfirm" class="primary" data-t="create">Create</button><button class="secondary backMenu" data-t="back">Back</button></div></div></section>
+<section id="selectScreen" class="screen hidden"><div class="panel"><h2 class="screenTitle" data-t="selectWorld">Select World</h2><div id="worldList"></div><div class="screenActions"><button class="secondary backMenu" data-t="back">Back</button></div></div></section>
+<section id="settingsScreen" class="screen hidden"><div class="panel"><h2 class="screenTitle" data-t="settings">Settings</h2><div class="formRow"><label for="languageSelect" data-t="language">Language</label><select id="languageSelect"><option value="en">English</option><option value="fa">فارسی</option></select></div><div class="formRow"><label for="sensX" data-t="horizontalSensitivity">Horizontal look sensitivity</label><div class="rangeLine"><span data-t="slow">Slow</span><strong id="sensXValue">0.004</strong><span data-t="fast">Fast</span></div><input id="sensX" type="range" min="0.001" max="0.012" step="0.001"></div><div class="formRow"><label for="sensY" data-t="verticalSensitivity">Vertical look sensitivity</label><div class="rangeLine"><span data-t="slow">Slow</span><strong id="sensYValue">0.004</strong><span data-t="fast">Fast</span></div><input id="sensY" type="range" min="0.001" max="0.012" step="0.001"></div><div class="screenActions"><button class="primary backMenu" data-t="saveBack">Save & Back</button></div></div></section>
+<div id="gameUI" class="hidden"><div id="topBar"><button id="exitBtn" class="hudBtn" data-t="menu">Menu</button><span id="worldLabel"></span><button id="inventoryBtn" class="hudBtn" aria-label="Inventory">⋯</button></div><div id="lookHint" data-t="lookHint">Drag the screen to look around</div><div id="stick"><div id="knob"></div></div><div id="playerMark"></div><button id="placeBtn" data-t="placeSelected">Place selected</button><div id="inventoryPanel" class="hidden"><div class="inventoryTitle" data-t="inventory">INVENTORY</div><button class="itemBtn" data-item="white"><span class="itemIcon">◻</span><span data-t="whiteCube">White cube</span></button><button class="itemBtn" data-item="black"><span class="itemIcon">◼</span><span data-t="blackCube">Black cube</span></button><button class="itemBtn" data-item="companion"><span class="itemIcon">●</span><span data-t="companion">Companion</span></button><button class="itemBtn" data-item="player"><span class="itemIcon">■</span><span data-t="playerSquare">Player square</span></button></div><div id="notice"></div></div>
 <script>
 'use strict';
-const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-let W=0,H=0,D=1,focal=1;
-const FOV=110, EYE=1.6, NEAR=.12, R=2.5;
-const DEG=Math.PI/180;
+const FOV=110,EYE=1.6,NEAR=.12,DEG=Math.PI/180,$=id=>document.getElementById(id),canvas=$('c'),ctx=canvas.getContext('2d');
+let W=0,H=0,D=1,focal=1,gameActive=false,currentWorld=null,px=0,pz=0,yaw=0,pitch=0,sx=0,sy=0,stickPointer=null,lookPointer=null,lastX=0,lastY=0,lastFrame=performance.now(),lastSave=0,selectedItem='white';
+const screens=['mainMenu','createScreen','selectScreen','settingsScreen'],storageWorlds='ogame_worlds_v3',storagePrefs='ogame_prefs_v3';
+const dict={
+en:{subtitle:'A quiet black world. Build and explore.',createWorld:'Create World',selectWorld:'Select World',settings:'Settings',localSave:'Worlds are saved on this device.',worldName:'World name',create:'Create',back:'Back',language:'Language',horizontalSensitivity:'Horizontal look sensitivity',verticalSensitivity:'Vertical look sensitivity',slow:'Slow',fast:'Fast',saveBack:'Save & Back',menu:'Menu',lookHint:'Drag the screen to look around',placeSelected:'Place selected',inventory:'INVENTORY',whiteCube:'White cube',blackCube:'Black cube',companion:'Companion',playerSquare:'Player square',open:'Open',delete:'Delete',emptyWorlds:'No worlds yet. Create your first world.',worldCreated:'World created',blockPlaced:'Block placed',companionReady:'Companion added',playerChanged:'Player square updated',confirmDelete:'Delete this world?',newWorld:'My World',placedLimit:'This world has reached the block limit.'},
+fa:{subtitle:'یک دنیای سیاه آرام؛ بساز و کاوش کن.',createWorld:'ساخت دنیا',selectWorld:'انتخاب دنیا',settings:'تنظیمات',localSave:'دنیاها روی همین دستگاه ذخیره می‌شوند.',worldName:'نام دنیا',create:'ساختن',back:'بازگشت',language:'زبان',horizontalSensitivity:'حساسیت نگاه افقی',verticalSensitivity:'حساسیت نگاه عمودی',slow:'آهسته',fast:'سریع',saveBack:'ذخیره و بازگشت',menu:'منو',lookHint:'برای نگاه کردن، صفحه را بکش',placeSelected:'قرار دادن مورد انتخاب‌شده',inventory:'وسایل',whiteCube:'مکعب سفید',blackCube:'مکعب سیاه',companion:'همراه',playerSquare:'مربع بازیکن',open:'باز کردن',delete:'حذف',emptyWorlds:'هنوز دنیایی ساخته نشده است.',worldCreated:'دنیا ساخته شد',blockPlaced:'بلوک قرار داده شد',companionReady:'همراه اضافه شد',playerChanged:'مربع بازیکن تغییر کرد',confirmDelete:'این دنیا حذف شود؟',newWorld:'دنیای من',placedLimit:'تعداد بلوک‌های این دنیا به حد مجاز رسیده است.'}
+};
+function loadJson(k,f){try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch(e){return f}}
+let prefs=loadJson(storagePrefs,{language:'en',sensX:.004,sensY:.004});if(!['en','fa'].includes(prefs.language))prefs.language='en';prefs.sensX=Number(prefs.sensX)||.004;prefs.sensY=Number(prefs.sensY)||.004;
+let lang=prefs.language,worlds=loadJson(storageWorlds,[]);if(!Array.isArray(worlds))worlds=[];
+function t(k){return dict[lang][k]||dict.en[k]||k}function savePrefs(){prefs.language=lang;localStorage.setItem(storagePrefs,JSON.stringify(prefs))}
+function applyLanguage(){document.documentElement.lang=lang;document.documentElement.dir=lang==='fa'?'rtl':'ltr';document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));$('languageSelect').value=lang;$('sensX').value=prefs.sensX;$('sensY').value=prefs.sensY;$('sensXValue').textContent=prefs.sensX.toFixed(3);$('sensYValue').textContent=prefs.sensY.toFixed(3);if(currentWorld)$('worldLabel').textContent=currentWorld.name}
+function persistWorlds(){localStorage.setItem(storageWorlds,JSON.stringify(worlds))}
+function newWorld(name){let n=Date.now();return{id:String(n)+'-'+Math.random().toString(36).slice(2,7),name:name||t('newWorld'),createdAt:n,updatedAt:n,x:0,z:0,yaw:0,pitch:0,blocks:[],companion:null,playerColor:'#ffffff'}}
+function showScreen(id){gameActive=false;$('gameUI').classList.add('hidden');screens.forEach(s=>$(s).classList.toggle('hidden',s!==id));if(id==='selectScreen')renderWorldList();if(id==='settingsScreen')applyLanguage()}
+function renderWorldList(){let list=$('worldList');list.innerHTML='';if(!worlds.length){let p=document.createElement('p');p.className='empty';p.textContent=t('emptyWorlds');list.appendChild(p);return}worlds.slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).forEach(w=>{let row=document.createElement('div');row.className='worldRow';let name=document.createElement('div');name.className='worldName';name.textContent=w.name;let open=document.createElement('button');open.className='smallBtn';open.textContent=t('open');open.onclick=()=>startWorld(w.id);let del=document.createElement('button');del.className='smallBtn';del.textContent=t('delete');del.onclick=()=>{if(!confirm(t('confirmDelete')))return;worlds=worlds.filter(x=>x.id!==w.id);persistWorlds();renderWorldList()};row.append(name,open,del);list.appendChild(row)})}
+function saveCurrentWorld(){if(!currentWorld)return;currentWorld.x=px;currentWorld.z=pz;currentWorld.yaw=yaw;currentWorld.pitch=pitch;currentWorld.updatedAt=Date.now();persistWorlds()}
+function startWorld(id){let w=worlds.find(x=>x.id===id);if(!w)return;currentWorld=w;if(!Array.isArray(w.blocks))w.blocks=[];px=Number(w.x)||0;pz=Number(w.z)||0;yaw=Number(w.yaw)||0;pitch=Number(w.pitch)||0;if(!w.companion)w.companion={x:px-1.6,z:pz-1.2};if(!w.playerColor)w.playerColor='#ffffff';selectedItem='white';updateInventorySelection();$('worldLabel').textContent=w.name;$('playerMark').style.background=w.playerColor;screens.forEach(s=>$(s).classList.add('hidden'));$('gameUI').classList.remove('hidden');$('inventoryPanel').classList.add('hidden');gameActive=true;lastSave=performance.now();saveCurrentWorld()}
+function createWorldNow(){let name=$('worldNameInput').value.trim()||t('newWorld'),w=newWorld(name.slice(0,28));worlds.push(w);persistWorlds();startWorld(w.id);notify(t('worldCreated'))}
+function exitToMenu(){saveCurrentWorld();currentWorld=null;gameActive=false;$('inventoryPanel').classList.add('hidden');showScreen('mainMenu')}
+window.addEventListener('pagehide',saveCurrentWorld);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveCurrentWorld()});
+$('createWorldBtn').onclick=()=>{$('worldNameInput').value=t('newWorld');showScreen('createScreen')};$('selectWorldBtn').onclick=()=>showScreen('selectScreen');$('settingsBtn').onclick=()=>showScreen('settingsScreen');$('createConfirm').onclick=createWorldNow;$('exitBtn').onclick=exitToMenu;
+document.querySelectorAll('.backMenu').forEach(b=>b.onclick=()=>{savePrefs();showScreen('mainMenu')});
+$('languageSelect').onchange=e=>{lang=e.target.value;savePrefs();applyLanguage();if(!$('selectScreen').classList.contains('hidden'))renderWorldList()};
+$('sensX').oninput=e=>{prefs.sensX=Number(e.target.value);$('sensXValue').textContent=prefs.sensX.toFixed(3);savePrefs()};
+$('sensY').oninput=e=>{prefs.sensY=Number(e.target.value);$('sensYValue').textContent=prefs.sensY.toFixed(3);savePrefs()};
+applyLanguage();
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
-function size(){
-  D=Math.min(window.devicePixelRatio||1,2);
-  W=window.innerWidth;H=window.innerHeight;
-  cv.width=Math.round(W*D);cv.height=Math.round(H*D);
-  ctx.setTransform(D,0,0,D,0,0);
-  focal=(W/2)/Math.tan(FOV*DEG/2);
-}
-addEventListener('resize',size,{passive:true});size();
-
-let px=0,pz=0,th=0,pitch=0;
-const blocks=[];
-const st=document.getElementById('stick'),kn=document.getElementById('knob');
-let sx=0,sy=0,pid=null;
-function setStick(e){
-  const r=st.getBoundingClientRect(),max=r.width/2-8;
-  let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
-  const d=Math.hypot(dx,dy);
-  if(d>max){dx*=max/d;dy*=max/d}
-  sx=dx/max;sy=-dy/max;
-  kn.style.transform='translate('+dx+'px,'+dy+'px)';
-}
-function endStick(){pid=null;sx=sy=0;kn.style.transform='none'}
-st.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();pid=e.pointerId;st.setPointerCapture(pid);setStick(e)});
-st.addEventListener('pointermove',e=>{if(e.pointerId===pid)setStick(e)});
-st.addEventListener('pointerup',e=>{if(e.pointerId===pid)endStick()});
-st.addEventListener('pointercancel',e=>{if(e.pointerId===pid)endStick()});
-
-// Drag on the play area to look up/down and turn left/right.
-let lookId=null,lastX=0,lastY=0;
-cv.addEventListener('pointerdown',e=>{
-  if(e.pointerType==='mouse'&&e.button!==0)return;
-  lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;
-  cv.setPointerCapture(lookId);
-});
-cv.addEventListener('pointermove',e=>{
-  if(e.pointerId!==lookId)return;
-  const dx=e.clientX-lastX,dy=e.clientY-lastY;
-  lastX=e.clientX;lastY=e.clientY;
-  th+=dx*.004;
-  pitch=clamp(pitch-dy*.004,-.72,.72);
-});
-function endLook(e){if(e.pointerId===lookId)lookId=null}
-cv.addEventListener('pointerup',endLook);
-cv.addEventListener('pointercancel',endLook);
-
-const keys={};
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1});
-addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
-
-function cameraPoint(x,y,z){
-  const dx=x-px,dz=z-pz,s=Math.sin(th),c=Math.cos(th);
-  const right=dx*c-dz*s;
-  const forward=dx*s+dz*c;
-  const h=y-EYE,sp=Math.sin(pitch),cp=Math.cos(pitch);
-  return [right,-sp*forward+cp*h,cp*forward+sp*h];
-}
-function clipNear(poly){
-  const out=[];
-  for(let i=0;i<poly.length;i++){
-    const a=poly[i],b=poly[(i+1)%poly.length];
-    const ia=a[2]>=NEAR,ib=b[2]>=NEAR;
-    if(ia)out.push(a);
-    if(ia!==ib){
-      const k=(NEAR-a[2])/(b[2]-a[2]);
-      out.push([a[0]+k*(b[0]-a[0]),a[1]+k*(b[1]-a[1]),NEAR]);
-    }
-  }
-  return out;
-}
-function drawPolygon(world,fill,stroke){
-  const clipped=clipNear(world.map(p=>cameraPoint(p[0],p[1],p[2])));
-  if(clipped.length<3)return;
-  ctx.beginPath();
-  for(let i=0;i<clipped.length;i++){
-    const p=clipped[i],X=W/2+focal*p[0]/p[2],Y=H/2-focal*p[1]/p[2];
-    if(i===0)ctx.moveTo(X,Y);else ctx.lineTo(X,Y);
-  }
-  ctx.closePath();
-  ctx.fillStyle=fill;ctx.fill();
-  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1.5;ctx.stroke()}
-}
-function drawGroundMarker(){
-  const poly=[];
-  for(let i=0;i<120;i++){
-    const a=i/120*Math.PI*2;
-    poly.push([Math.cos(a)*R,0,Math.sin(a)*R]);
-  }
-  drawPolygon(poly,'#fff','#fff');
-}
-function drawBlocks(){
-  const faces=[];
-  const faceIndices=[[4,5,6,7],[1,2,6,5],[0,4,7,3],[3,2,6,7],[0,1,5,4],[0,3,2,1]];
-  for(const b of blocks){
-    const x=b.x,z=b.z,s=.5;
-    const verts=[
-      [x-s,0,z-s],[x+s,0,z-s],[x+s,0,z+s],[x-s,0,z+s],
-      [x-s,1,z-s],[x+s,1,z-s],[x+s,1,z+s],[x-s,1,z+s]
-    ].map(p=>cameraPoint(p[0],p[1],p[2]));
-    for(const ids of faceIndices){
-      const ps=ids.map(i=>verts[i]);
-      faces.push({ps,depth:ps.reduce((n,p)=>n+p[2],0)/ps.length});
-    }
-  }
-  faces.sort((a,b)=>b.depth-a.depth);
-  for(const f of faces){
-    const clipped=clipNear(f.ps);
-    if(clipped.length<3)continue;
-    ctx.beginPath();
-    for(let i=0;i<clipped.length;i++){
-      const p=clipped[i],X=W/2+focal*p[0]/p[2],Y=H/2-focal*p[1]/p[2];
-      if(i===0)ctx.moveTo(X,Y);else ctx.lineTo(X,Y);
-    }
-    ctx.closePath();ctx.fillStyle='#fff';ctx.fill();
-    ctx.strokeStyle='#000';ctx.lineWidth=1.5;ctx.stroke();
-  }
-}
-function addBlock(){
-  const distance=2.8;
-  let bx=Math.round((px+Math.sin(th)*distance)*2)/2;
-  let bz=Math.round((pz+Math.cos(th)*distance)*2)/2;
-  if(Math.hypot(bx-px,bz-pz)<1.4){
-    bx=Math.round((px+Math.sin(th)*(distance+1))*2)/2;
-    bz=Math.round((pz+Math.cos(th)*(distance+1))*2)/2;
-  }
-  if(blocks.some(b=>Math.hypot(b.x-bx,b.z-bz)<.85))return;
-  if(blocks.length<200)blocks.push({x:bx,z:bz});
-}
-const place=document.getElementById('place');
-place.addEventListener('pointerdown',e=>e.stopPropagation());
-place.addEventListener('click',addBlock);
-
-function draw(){
-  ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
-  const horizon=H/2+focal*Math.tan(pitch);
-  const groundY=clamp(horizon,0,H);
-  ctx.fillStyle='#000';ctx.fillRect(0,groundY,W,H-groundY);
-  drawGroundMarker();
-  drawBlocks();
-}
-let last=performance.now();
-function frame(t){
-  const dt=Math.min((t-last)/1000,.05);last=t;
-  let ix=sx,iy=sy;
-  if(pid===null){
-    ix=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0);
-    iy=(keys.arrowup||keys.w?1:0)-(keys.arrowdown||keys.s?1:0);
-  }
-  if(Math.abs(ix)<.1)ix=0;if(Math.abs(iy)<.1)iy=0;
-  th+=ix*1.8*dt;
-  const v=iy*4.5*dt;
-  px+=Math.sin(th)*v;pz+=Math.cos(th)*v;
-  draw();requestAnimationFrame(frame);
-}
-requestAnimationFrame(frame);
-setTimeout(()=>document.getElementById('splash').classList.add('off'),1500);
-</script>
-</body>
-</html>
+const stick=$('stick'),knob=$('knob');
+function setStick(e){let r=stick.getBoundingClientRect(),m=r.width/2-8,dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,d=Math.hypot(dx,dy);if(d>m){dx*=m/d;dy*=m/d}sx=dx/m;sy=-dy/m;knob.style.transform='translate('+dx+'px,'+dy+'px)'}
+function endStick(){stickPointer=null;sx=sy=0;knob.style.transform='none'}
+stick.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();stickPointer=e.pointerId;stick.setPointerCapture(stickPointer);setStick(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)setStick(e)});stick.addEventListener('pointerup',e=>{if(e.pointerId===stickPointer)endStick()});stick.addEventListener('pointercancel',e=>{if(e.pointerId===stickPointer)endStick()});
+canvas.addEventListener('pointerdown',e=>{if(!gameActive)return;if(e.pointerType==='mouse'&&e.button!==0)return;lookPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(lookPointer)});
+canvas.addEventListener('pointermove',e=>{if(e.pointerId!==lookPointer||!gameActive)return;let dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw+=dx*prefs.sensX;pitch=clamp(pitch-dy*prefs.sensY,-.78,.78)});
+function endLook(e){if(e.pointerId===lookPointer)lookPointer=null}canvas.addEventListener('pointerup',endLook);canvas.addEventListener('pointercancel',endLook);
+const keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=1);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+function resize(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);ctx.setTransform(D,0,0,D,0,0);focal=(W/2)/Math.tan(FOV*DEG/2)}addEventListener('resize',resize,{passive:true});resize();
+function cameraPoint(x,y,z){let dx=x-px,dz=z-pz,s=Math.sin(yaw),c=Math.cos(yaw),right=dx*c-dz*s,forward=dx*s+dz*c,h=y-EYE,sp=Math.sin(pitch),cp=Math.cos(pitch);return[right,-sp*forward+cp*h,cp*forward+sp*h]}
+function clipNear(poly){let out=[];for(let i=0;i<poly.length;i++){let a=poly[i],b=poly[(i+1)%poly.length],ia=a[2]>=NEAR,ib=b[2]>=NEAR;if(ia)out.push(a);if(ia!==ib){let k=(NEAR-a[2])/(b[2]-a[2]);out.push([a[0]+k*(b[0]-a[0]),a[1]+k*(b[1]-a[1]),NEAR])}}return out}
+const faceIndices=[[4,5,6,7],[1,2,6,5],[0,4,7,3],[3,2,6,7],[0,1,5,4],[0,3,2,1]];
+function drawCompanion(){let c=currentWorld&&currentWorld.companion;if(!c)return;let p=cameraPoint(c.x,.62,c.z);if(p[2]<NEAR)return;let x=W/2+focal*p[0]/p[2],y=H/2-focal*p[1]/p[2],r=clamp(focal*.25/p[2],2,35),white=Math.floor(performance.now()/1000)%2===0;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=white?'#fff':'#000';ctx.fill();ctx.lineWidth=Math.max(1,Math.min(3,r*.12));ctx.strokeStyle=white?'#111':'#fff';ctx.stroke()}
+function isBlocked(x,z,r){return currentWorld.blocks.some(b=>Math.abs(x-b.x)<.5+r&&Math.abs(z-b.z)<.5+r)}
+function updateCompanion(dt){let c=currentWorld&&currentWorld.companion;if(!c)return;let dx=px-c.x,dz=pz-c.z,d=Math.hypot(dx,dz);if(d<1.05)return;let ux=dx/(d||1),uz=dz/(d||1),step=2.25*dt,nx=c.x+ux*step,nz=c.z+uz*step;if(isBlocked(nx,nz,.2)){let found=false;for(let o of [[-uz,ux],[uz,-ux]]){nx=c.x+o[0]*step;nz=c.z+o[1]*step;if(!isBlocked(nx,nz,.2)){found=true;break}}if(!found)return}c.x=nx;c.z=nz}
+function updateInventorySelection(){document.querySelectorAll('.itemBtn').forEach(b=>b.classList.toggle('selected',b.dataset.item===selectedItem))}
+function notify(msg){let n=$('notice');n.textContent=msg;n.style.opacity='1';clearTimeout(notify.timer);notify.timer=setTimeout(()=>n.style.opacity='0',1400)}
+$('inventoryBtn').onclick=()=>$('inventoryPanel').classList.toggle('hidden');
+document.querySelectorAll('.itemBtn').forEach(b=>b.onclick=()=>{selectedItem=b.dataset.item;updateInventorySelection();$('inventoryPanel').classList.add('hidden');if(selectedItem==='player'){currentWorld.playerColor=currentWorld.playerColor==='#ffffff'?'#050505':'#ffffff';$('playerMark').style.background=currentWorld.playerColor;saveCurrentWorld();notify(t('playerChanged'))}});
+function placeSelected(){if(!currentWorld)return;if(selectedItem==='companion'){if(!currentWorld.companion)currentWorld.companion={x:px+Math.sin(yaw)*2.5,z:pz+Math.cos(yaw)*2.5};else{currentWorld.companion.x=px-Math.sin(yaw)*1.4;currentWorld.companion.z=pz-Math.cos(yaw)*1.4}notify(t('companionReady'));saveCurrentWorld();return}if(selectedItem==='player'){notify(t('playerChanged'));return}if(currentWorld.blocks.length>=200){notify(t('placedLimit'));return}let x=Math.round((px+Math.sin(yaw)*3)*2)/2,z=Math.round((pz+Math.cos(yaw)*3)*2)/2;if(Math.hypot(x-px,z-pz)<1.5){x=Math.round((px+Math.sin(yaw)*4)*2)/2;z=Math.round((pz+Math.cos(yaw)*4)*2)/2}if(!isBlocked(x,z,.1))currentWorld.blocks.push({x,z,kind:selectedItem});saveCurrentWorld();notify(t('blockPlaced'))}
+$('placeBtn').onclick=placeSelected;
+function draw(){ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);if(!currentWorld)return;let faces=[];for(let b of currentWorld.blocks){let s=.5,x=b.x,z=b.z,verts=[[x-s,0,z-s],[x+s,0,z-s],[x+s,0,z+s],[x-s,0,z+s],[x-s,1,z-s],[x+s,1,z-s],[x+s,1,z+s],[x-s,1,z+s]].map(p=>cameraPoint(...p));for(let ids of faceIndices){let pts=ids.map(i=>verts[i]);faces.push({pts,depth:pts.reduce((n,p)=>n+p[2],0)/pts.length,kind:b.kind})}}faces.sort((a,b)=>b.depth-a.depth);for(let f of faces){let poly=clipNear(f.pts);if(poly.length<3)continue;ctx.beginPath();poly.forEach((p,i)=>{let X=W/2+focal*p[0]/p[2],Y=H/2-focal*p[1]/p[2];if(!i)ctx.moveTo(X,Y);else ctx.lineTo(X,Y)});ctx.closePath();ctx.fillStyle=f.kind==='black'?'#020202':'#fff';ctx.fill();ctx.strokeStyle=f.kind==='black'?'#ddd':'#222';ctx.lineWidth=1.3;ctx.stroke()}drawCompanion()}
+function updatePlayer(dt){let ix=sx,iy=sy;if(stickPointer===null){ix=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0);iy=(keys.arrowup||keys.w?1:0)-(keys.arrowdown||keys.s?1:0)}if(Math.abs(ix)<.1)ix=0;if(Math.abs(iy)<.1)iy=0;yaw+=ix*1.8*dt;let v=iy*4*dt,tx=px+Math.sin(yaw)*v,tz=pz+Math.cos(yaw)*v;if(!isBlocked(tx,tz,.22)){px=tx;pz=tz}}
+function frame(now){let dt=Math.min((now-lastFrame)/1000,.05);lastFrame=now;if(gameActive&&currentWorld){updatePlayer(dt);updateCompanion(dt);if(now-lastSave>1300){saveCurrentWorld();lastSave=now}draw()}requestAnimationFrame(frame)}requestAnimationFrame(frame);
+$('worldNameInput').value=t('newWorld');showScreen('mainMenu');
+</script></body></html>
