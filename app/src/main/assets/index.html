@@ -54,7 +54,7 @@ function endStick(){stickPointer=null;sx=sy=0;knob.style.transform='none'}
 stick.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();stickPointer=e.pointerId;stick.setPointerCapture(stickPointer);setStick(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)setStick(e)});stick.addEventListener('pointerup',e=>{if(e.pointerId===stickPointer)endStick()});stick.addEventListener('pointercancel',e=>{if(e.pointerId===stickPointer)endStick()});
 let touchX=0,touchY=0,touchMoved=false,holdTimer=null,holdDone=false;canvas.addEventListener('pointerdown',e=>{if(!gameActive)return;if(e.pointerType==='mouse'&&e.button!==0)return;lookPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;touchX=e.clientX;touchY=e.clientY;touchMoved=false;holdDone=false;clearTimeout(holdTimer);holdTimer=setTimeout(()=>{if(lookPointer===e.pointerId&&!touchMoved){mineAt(touchX,touchY);holdDone=true}},50);canvas.setPointerCapture(lookPointer)});
 canvas.addEventListener('pointermove',e=>{if(e.pointerId!==lookPointer||!gameActive)return;let dx=e.clientX-lastX,dy=e.clientY-lastY;if(Math.hypot(e.clientX-touchX,e.clientY-touchY)>8){touchMoved=true;clearTimeout(holdTimer)}lastX=e.clientX;lastY=e.clientY;yaw+=dx*prefs.sensX;pitch=clamp(pitch-dy*prefs.sensY,-.78,.78)});
-function endLook(e){if(e.pointerId===lookPointer){clearTimeout(holdTimer);if(!touchMoved&&!holdDone)placeAt(touchX,touchY);lookPointer=null}}canvas.addEventListener('pointerup',endLook);canvas.addEventListener('pointercancel',e=>{clearTimeout(holdTimer);endLook(e)});
+function endLook(e){if(e.pointerId===lookPointer){clearTimeout(holdTimer);if(!touchMoved&&!holdDone)placeAt(touchX,touchY);lookPointer=null}}canvas.addEventListener('pointerup',endLook);canvas.addEventListener('pointercancel',e=>{clearTimeout(holdTimer);if(e.pointerId===lookPointer)lookPointer=null});
 const keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=1);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
 function resize(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);ctx.setTransform(D,0,0,D,0,0);focal=(W/2)/Math.tan(FOV*DEG/2)}addEventListener('resize',resize,{passive:true});resize();
 function cameraPoint(x,y,z){let dx=x-px,dz=z-pz,s=Math.sin(yaw),c=Math.cos(yaw),right=dx*c-dz*s,forward=dx*s+dz*c,h=y-(EYE+playerY),sp=Math.sin(pitch),cp=Math.cos(pitch);return[right,-sp*forward+cp*h,cp*forward+sp*h]}
@@ -115,6 +115,7 @@ function placeAt(sx,sy){
  }else{
   x=Math.round(px+Math.sin(yaw)*4);y=0;z=Math.round(pz+Math.cos(yaw)*4);
  }
+ if(selectedItem==='player'){currentWorld.playerColor=currentWorld.playerColor==='#ffffff'?'#050505':'#ffffff';$('playerMark').style.background=currentWorld.playerColor;notify(t('playerChanged'));saveCurrentWorld();return}
  if(selectedItem==='companion'){
   currentWorld.companion={x:x,z:z};notify(t('companionReady'));saveCurrentWorld();return;
  }
