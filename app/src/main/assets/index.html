@@ -307,6 +307,7 @@ $('findRoomsBtn').addEventListener('click',findLanRooms);
 window.onLanSnapshot=function(raw){
  try{
   const snapshot=JSON.parse(raw||'{}');
+  if(snapshot.type==='chat'){handleIncomingChat(snapshot.data||{});return}
   if(snapshot.world&&snapshot.world.id){
    const src=snapshot.world;
    if(lanMode==='client'&&(!currentWorld||!currentWorld.lanSourceId)&&!gameActive){
@@ -319,7 +320,8 @@ window.onLanSnapshot=function(raw){
     currentWorld.holes=Array.isArray(src.holes)?src.holes.slice():[];persistWorlds();applyingRemoteWorld=false;
    }
   }
-  remotePlayers=[...(snapshot.host?[snapshot.host]:[]),...(snapshot.peers||[])].filter(p=>p&&p.id&&p.id!==localPlayerId);
+  const incoming=[...(snapshot.host?[snapshot.host]:[]),...(snapshot.peers||[])].filter(p=>p&&p.id&&p.id!==localPlayerId),oldById=new Map(remotePlayers.map(p=>[p.id,p]));
+  remotePlayers=incoming.map(p=>{const old=oldById.get(p.id);return{...p,renderX:old?old.renderX:(Number(p.x)||0),renderZ:old?old.renderZ:(Number(p.z)||0),renderY:old?old.renderY:(Number(p.playerY)||0),companionRenderX:old?old.companionRenderX:(p.companion?(Number(p.companion.x)||0):0),companionRenderZ:old?old.companionRenderZ:(p.companion?(Number(p.companion.z)||0):0)}});
  }catch(e){}
 };
 function localPlayerState(){
@@ -327,8 +329,9 @@ function localPlayerState(){
   playerColor:currentWorld&&currentWorld.playerColor||'#ffffff',
   companion:currentWorld&&currentWorld.companion?{x:currentWorld.companion.x,z:currentWorld.companion.z}:null};
 }
+function updateRemotePlayers(dt){const alpha=1-Math.exp(-13*dt);for(const p of remotePlayers){const tx=Number(p.x)||0,tz=Number(p.z)||0,ty=Math.max(0,Number(p.playerY)||0);p.renderX+=(tx-p.renderX)*alpha;p.renderZ+=(tz-p.renderZ)*alpha;p.renderY+=(ty-p.renderY)*alpha;if(p.companion){p.companionRenderX+=((Number(p.companion.x)||0)-p.companionRenderX)*alpha;p.companionRenderZ+=((Number(p.companion.z)||0)-p.companionRenderZ)*alpha}}}
 function drawRemoteCube(peer){
- const x=Number(peer.x)||0,z=Number(peer.z)||0,y=Math.max(0,Number(peer.playerY)||0),a=.5;
+ const x=Number(peer.renderX??peer.x)||0,z=Number(peer.renderZ??peer.z)||0,y=Math.max(0,Number(peer.renderY??peer.playerY)||0),a=.5;
  const verts=[[x-a,y,z-a],[x+a,y,z-a],[x+a,y,z+a],[x-a,y,z+a],
   [x-a,y+1,z-a],[x+a,y+1,z-a],[x+a,y+1,z+a],[x-a,y+1,z+a]].map(p=>cameraPoint(...p));
  const faces=faceIndices.map(ids=>{const pts=ids.map(i=>verts[i]);return{pts,depth:pts.reduce((n,p)=>n+p[2],0)/pts.length}});
@@ -343,14 +346,29 @@ function drawRemotePlayers(){
   if(!Number.isFinite(Number(peer.x))||!Number.isFinite(Number(peer.z)))continue;
   drawRemoteCube(peer);
   if(peer.companion&&Number.isFinite(Number(peer.companion.x))&&Number.isFinite(Number(peer.companion.z))){
-   const p=cameraPoint(Number(peer.companion.x),.62,Number(peer.companion.z));if(p[2]<=NEAR)continue;
+   const p=cameraPoint(Number(peer.companionRenderX??peer.companion.x),.62,Number(peer.companionRenderZ??peer.companion.z));if(p[2]<=NEAR)continue;
    const x=W/2+focal*p[0]/p[2],y=H/2-focal*p[1]/p[2],r=clamp(focal*.23/p[2],2,28),white=Math.floor(performance.now()/1000)%2===0;
    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=white?'#fff':'#000';ctx.fill();ctx.strokeStyle=white?'#111':'#fff';ctx.lineWidth=2;ctx.stroke();
   }
  }
 }
 
-function frame(now){let dt=Math.min((now-lastFrame)/1000,.05);lastFrame=now;if(gameActive&&currentWorld){updatePlayer(dt);updateCompanion(dt);if(lanMode!=='offline'&&window.NativeBridge&&NativeBridge.publishState&&now-lastNetSend>120){NativeBridge.publishState(JSON.stringify(localPlayerState()));lastNetSend=now}if(now-lastSave>1000){saveCurrentWorld();lastSave=now}draw()}requestAnimationFrame(frame)}requestAnimationFrame(frame);
+const seenChatIds=new Set();
+function addChatLine(message,system=false){const log=$('chatLog'),row=document.createElement('div');row.className='chatLine'+(system?' system':'');const who=document.createElement('b'),body=document.createElement('span');who.textContent=(message.from||'Player')+' ';body.textContent=String(message.text||'');row.append(who,body);log.appendChild(row);while(log.children.length>80)log.removeChild(log.firstChild);log.scrollTop=log.scrollHeight}
+function chatSystem(message){addChatLine({from:'System',text:message},true)}
+function commandBlockId(name){const n=String(name||'').toLowerCase().replace(/-block$/,'_block').replace(/_block$/,'');const aliases={white:'white',black:'black',stone:'stone',dirt:'dirt',grass:'grass'};return aliases[n]||null}
+function selectorTargets(selector){const all=[{id:localPlayerId,companion:!!(currentWorld&&currentWorld.companion)},...remotePlayers.map(p=>({id:p.id,companion:!!p.companion}))],unique=Array.from(new Map(all.map(p=>[p.id,p])).values());if(selector==='@s')return[{id:localPlayerId}];if(selector==='@a'||selector==='@e')return unique;if(selector==='@n')return unique.filter(p=>p.companion);if(selector==='@r')return unique.length?[unique[Math.floor(Math.random()*unique.length)]]:[];return null}
+function resolveCommandCoordinate(token,base){if(token.startsWith('~')){const suffix=token.slice(1),offset=suffix===''?0:Number(suffix);if(!Number.isFinite(offset))return null;return Math.round(base+offset)}const value=Number(token);return Number.isFinite(value)?Math.round(value):null}
+function parseChatCommand(raw){const a=raw.trim().split(/\s+/),op=(a[0]||'').toLowerCase();if(op==='/give'){let selector='@s',name,count=1;if(a[1]&&a[1].startsWith('@')){selector=a[1];name=a[2];count=a[3]===undefined?1:Number(a[3])}else{name=a[1];count=a[2]===undefined?1:Number(a[2])}const item=commandBlockId(name),targets=selectorTargets(selector);if(!item)return{error:'Unknown block. Use white_block, black_block, stone_block, dirt_block or grass_block.'};if(!targets)return{error:'Selector must be @a, @n, @e, @r or @s.'};if(!Number.isInteger(count)||count<1||count>INVENTORY_SLOTS*MAX_STACK)return{error:'Amount must be between 1 and 2304.'};if(!targets.length)return{error:'No matching players or animals.'};return{type:'give',item,amount:count,recipients:targets.map(p=>p.id)}}if(op==='/setblock'){if(a.length!==5)return{error:'Use: /setblock x y z block_name'};const item=commandBlockId(a[4]);if(!item)return{error:'Unknown block. Use white_block, black_block, stone_block, dirt_block or grass_block.'};const x=resolveCommandCoordinate(a[1],Math.floor(px)),y=resolveCommandCoordinate(a[2],Math.floor(playerY)),z=resolveCommandCoordinate(a[3],Math.floor(pz));if(x===null||y===null||z===null||Math.abs(x)>512||y< -16||y>64||Math.abs(z)>512)return{error:'Invalid coordinates. Range: X/Z ±512, Y -16 to 64.'};return{type:'setblock',x,y,z,item}}return{error:'Commands: /give [@a|@n|@e|@r|@s] block amount · /setblock x y z block'} }
+function applyGiveCommand(command){if(!Array.isArray(command.recipients)||!command.recipients.includes(localPlayerId))return;const added=addToInventory(command.item,command.amount);chatSystem(added===command.amount?'Received '+added+' '+command.item+'_block.':'Inventory is full; received '+added+' of '+command.amount+'.')}
+function applySetblockCommand(command,publish=true){if(!currentWorld||!BLOCK_TYPES[command.item])return;let found=currentWorld.blocks.find(b=>b.x===command.x&&blockY(b)===command.y&&b.z===command.z);if(found)found.kind=command.item;else{if(currentWorld.blocks.length>=500){chatSystem(t('placedLimit'));return}currentWorld.blocks.push({x:command.x,y:command.y,z:command.z,kind:command.item})}if(command.y<0)currentWorld.holes=(currentWorld.holes||[]).filter(h=>!(h.x===command.x&&h.z===command.z));saveCurrentWorld();if(publish&&lanMode!=='offline'&&window.NativeBridge&&NativeBridge.publishWorld){const shared={id:currentWorld.lanSourceId||currentWorld.id,name:currentWorld.name,blocks:currentWorld.blocks,holes:currentWorld.holes||[]};NativeBridge.publishWorld(JSON.stringify(shared))}}
+function rememberChat(id){seenChatIds.add(id);if(seenChatIds.size>200)seenChatIds.delete(seenChatIds.values().next().value)}
+function handleIncomingChat(message){if(!message||!message.id||seenChatIds.has(message.id))return;rememberChat(message.id);addChatLine(message);const command=message.command;if(!command||message.senderId===localPlayerId)return;if(command.type==='give')applyGiveCommand(command);else if(command.type==='setblock'&&lanMode==='host')applySetblockCommand(command,true)}
+function sendChatMessage(){const field=$('chatInput'),raw=field.value.trim();if(!raw)return;let command=null;if(raw.startsWith('/')){command=parseChatCommand(raw);if(command.error){chatSystem(command.error);return}if(command.type==='give')applyGiveCommand(command);else if(command.type==='setblock')applySetblockCommand(command,true)}const message={id:localPlayerId+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),senderId:localPlayerId,from:'Player',text:raw,command};rememberChat(message.id);addChatLine(message);field.value='';if(lanMode!=='offline'&&window.NativeBridge&&NativeBridge.publishChat)NativeBridge.publishChat(JSON.stringify(message))}
+$('chatBtn').addEventListener('click',()=>{$('chatPanel').classList.toggle('hidden');if(!$('chatPanel').classList.contains('hidden'))$('chatInput').focus()});$('closeChatBtn').addEventListener('click',()=>$('chatPanel').classList.add('hidden'));$('sendChatBtn').addEventListener('click',sendChatMessage);$('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendChatMessage()}e.stopPropagation()});
+
+function updateDetailsHUD(){if(!prefs.showDetails||!currentWorld)return;$('detailsHUD').textContent='X '+px.toFixed(1)+'   Y '+playerY.toFixed(1)+'   Z '+pz.toFixed(1)+'   ·   '+(lanMode==='offline'?'Offline':(remotePlayers.length+1)+' players')}
+function frame(now){let dt=Math.min((now-lastFrame)/1000,.05);lastFrame=now;if(gameActive&&currentWorld){updatePlayer(dt);updateCompanion(dt);updateRemotePlayers(dt);if(lanMode!=='offline'&&window.NativeBridge&&NativeBridge.publishState&&now-lastNetSend>80){NativeBridge.publishState(JSON.stringify(localPlayerState()));lastNetSend=now}if(now-lastSave>1000){saveCurrentWorld();lastSave=now}if(prefs.showDetails)updateDetailsHUD();draw()}requestAnimationFrame(frame)}requestAnimationFrame(frame);
 applyControlLayout();
 $('worldNameInput').value=t('newWorld');showScreen('mainMenu');
 </script></body></html>
