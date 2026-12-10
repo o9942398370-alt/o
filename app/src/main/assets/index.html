@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+<meta charset="utf-8">
+<title>⊙</title>
+<meta name="claude:search" content="A minimal monochrome walking game named ⊙. You stand on an endless flat black plane under a plain white sky, with a single white circle marking the starting point. A virtual joystick moves you forward and back and turns you. A quiet exploration toy, similar to a first-person walking simulator.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+/* The game is deliberately white sky / black ground in every theme */
+:root{--sky:#fff;--ground:#000;color-scheme:light}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--sky);overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#stick{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);width:140px;height:140px;margin-left:-70px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(255,255,255,.08);touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,255,255,.85)}
+#splash{position:fixed;inset:0;background:var(--sky);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity 1.2s ease;pointer-events:none}
+#splash.off{opacity:0}
+#splash img{width:min(56vw,260px);height:auto}
+#splash b{font:400 56px/1 system-ui,sans-serif;color:#000}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="stick"><div id="knob"></div></div>
+<div id="splash"><img alt="" src="logo.png"><b>⊙</b></div>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let W,H;
+function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',size);size();
+
+let px=0,pz=0,th=0;
+const EYE=1.6,R=2.5,NEAR=0.1;
+
+// joystick: up/down = walk, left/right = turn
+const st=document.getElementById('stick'),kn=document.getElementById('knob');
+let sx=0,sy=0,pid=null;
+function setStick(e){
+  const r=st.getBoundingClientRect(),max=r.width/2-8;
+  let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+  const d=Math.hypot(dx,dy);if(d>max){dx*=max/d;dy*=max/d}
+  sx=dx/max;sy=-dy/max;
+  kn.style.transform='translate('+dx+'px,'+dy+'px)';
+}
+function endStick(){pid=null;sx=sy=0;kn.style.transform='none'}
+st.addEventListener('pointerdown',e=>{pid=e.pointerId;st.setPointerCapture(pid);setStick(e)});
+st.addEventListener('pointermove',e=>{if(e.pointerId===pid)setStick(e)});
+st.addEventListener('pointerup',e=>{if(e.pointerId===pid)endStick()});
+st.addEventListener('pointercancel',e=>{if(e.pointerId===pid)endStick()});
+
+const keys={};
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=1);
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+
+function draw(){
+  const hz=H/2,f=W*0.65;
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#000';ctx.fillRect(0,hz,W,H-hz);
+  const s=Math.sin(th),c=Math.cos(th),N=120,poly=[];
+  for(let i=0;i<N;i++){
+    const a=i/N*6.28319,dx=Math.cos(a)*R-px,dz=Math.sin(a)*R-pz;
+    poly.push([dx*c-dz*s,dx*s+dz*c]);
+  }
+  const out=[];
+  for(let i=0;i<N;i++){
+    const A=poly[i],B=poly[(i+1)%N],ai=A[1]>=NEAR,bi=B[1]>=NEAR;
+    if(ai)out.push(A);
+    if(ai!==bi){const k=(NEAR-A[1])/(B[1]-A[1]);out.push([A[0]+k*(B[0]-A[0]),NEAR])}
+  }
+  if(out.length>2){
+    ctx.fillStyle='#fff';ctx.beginPath();
+    out.forEach((p,i)=>{const X=W/2+f*p[0]/p[1],Y=hz+f*EYE/p[1];i?ctx.lineTo(X,Y):ctx.moveTo(X,Y)});
+    ctx.closePath();ctx.fill();
+  }
+}
+
+let last=performance.now();
+function frame(t){
+  const dt=Math.min((t-last)/1000,0.05);last=t;
+  let ix=sx,iy=sy;
+  if(pid===null){
+    ix=(keys.arrowright||keys.d?1:0)-(keys.arrowleft||keys.a?1:0);
+    iy=(keys.arrowup||keys.w?1:0)-(keys.arrowdown||keys.s?1:0);
+  }
+  if(Math.abs(ix)<0.1)ix=0;
+  if(Math.abs(iy)<0.1)iy=0;
+  th+=ix*1.8*dt;
+  const v=iy*6*dt;px+=Math.sin(th)*v;pz+=Math.cos(th)*v;
+  draw();requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+setTimeout(()=>document.getElementById('splash').classList.add('off'),1800);
+</script>
+</body>
+</html>
