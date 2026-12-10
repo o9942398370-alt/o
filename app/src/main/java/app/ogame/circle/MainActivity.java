@@ -2,6 +2,7 @@ package app.ogame.circle;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.net.nsd.NsdManager;
@@ -38,6 +39,8 @@ public class MainActivity extends Activity {
     private static final int REQUEST_IMPORT_WORLD = 4102;
     private static final int REQUEST_EXPORT_CONTROLLER = 4103;
     private static final int REQUEST_IMPORT_CONTROLLER = 4104;
+    private static final int REQUEST_NEARBY_WIFI = 4201;
+    private Runnable pendingLanAction;
     private static final String SERVICE_TYPE = "_ogame._tcp.";
 
     private WebView web;
@@ -113,17 +116,17 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void startHosting(String worldJson) {
-            runOnUiThread(() -> startLanHost(worldJson));
+            runOnUiThread(() -> runWithNearbyPermission(() -> startLanHost(worldJson)));
         }
 
         @JavascriptInterface
         public void findLanRooms() {
-            runOnUiThread(MainActivity.this::findLanRoomsInternal);
+            runOnUiThread(() -> runWithNearbyPermission(MainActivity.this::findLanRoomsInternal));
         }
 
         @JavascriptInterface
         public void joinLanRoom(String host, int port, String playerName) {
-            new Thread(() -> joinLanRoomInternal(host, port, playerName), "ogame-lan-join").start();
+            runOnUiThread(() -> runWithNearbyPermission(() -> new Thread(() -> joinLanRoomInternal(host, port, playerName), "ogame-lan-join").start()));
         }
 
         @JavascriptInterface
@@ -139,6 +142,34 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void stopLan() {
             runOnUiThread(MainActivity.this::stopLanInternal);
+        }
+    }
+
+
+    private void runWithNearbyPermission(Runnable action) {
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(android.Manifest.permission.NEARBY_WIFI_DEVICES)
+                != PackageManager.PERMISSION_GRANTED) {
+            pendingLanAction = action;
+            requestPermissions(
+                    new String[]{android.Manifest.permission.NEARBY_WIFI_DEVICES},
+                    REQUEST_NEARBY_WIFI);
+        } else {
+            action.run();
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQUEST_NEARBY_WIFI) {
+            Runnable action = pendingLanAction;
+            pendingLanAction = null;
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                if (action != null) action.run();
+            } else {
+                postLanStatus("error", "Nearby devices permission is required for Wi-Fi multiplayer");
+            }
         }
     }
 
