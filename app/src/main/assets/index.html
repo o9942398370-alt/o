@@ -28,7 +28,7 @@ body.layoutEditing #stick,body.layoutEditing #jumpBtn,body.layoutEditing #runBtn
 <script>
 'use strict';
 let FOV=110;const EYE=1.6,NEAR=.12,DEG=Math.PI/180,$=id=>document.getElementById(id),canvas=$('c'),ctx=canvas.getContext('2d');
-let W=0,H=0,D=1,focal=1,gameActive=false,currentWorld=null,px=0,pz=0,yaw=0,pitch=0,playerY=0,velocityY=0,hover=false,running=false,sx=0,sy=0,stickPointer=null,lookPointer=null,lastX=0,lastY=0,lastFrame=performance.now(),lastSave=0,selectedItem='white';
+let W=0,H=0,D=1,focal=1,gameActive=false,currentWorld=null,px=0,pz=0,yaw=0,pitch=0,playerY=0,velocityY=0,hover=false,running=false,jumpHeld=false,sx=0,sy=0,stickPointer=null,lookPointer=null,lastX=0,lastY=0,lastFrame=performance.now(),lastSave=0,selectedItem='white';
 const screens=['mainMenu','createScreen','selectScreen','settingsScreen','multiScreen'],storageWorlds='ogame_worlds_v3',storagePrefs='ogame_prefs_v3';
 const localPlayerId='p-'+Math.random().toString(36).slice(2)+Date.now().toString(36);
 let lanMode='offline',remotePlayers=[],lastNetSend=0,lastWorldPublish=0,applyingRemoteWorld=false;
@@ -178,6 +178,172 @@ window.receiveWorldFile=function(raw){
 };
 window.onWorldExportResult=function(ok){notify(ok?t('worldExported'):t('badWorld'))};
 
-function frame(now){let dt=Math.min((now-lastFrame)/1000,.05);lastFrame=now;if(gameActive&&currentWorld){updatePlayer(dt);updateCompanion(dt);if(now-lastSave>1000){saveCurrentWorld();lastSave=now}draw()}requestAnimationFrame(frame)}requestAnimationFrame(frame);
+
+function controlElements(){return ['stick','jumpBtn','runBtn','hotbar'].map(id=>$(id))}
+function saveControlLayout(){localStorage.setItem('ogame_controls_v1',JSON.stringify(controlLayout))}
+function applyControlLayout(){
+ const scale=clamp(Number(controlLayout.scale)||1,.65,1.35);
+ const st=$('stick'),kn=$('knob'),jump=$('jumpBtn'),run=$('runBtn'),bar=$('hotbar');
+ st.style.width=(168*scale)+'px';st.style.height=(168*scale)+'px';
+ kn.style.width=(68*scale)+'px';kn.style.height=(68*scale)+'px';kn.style.margin=(-34*scale)+'px 0 0 '+(-34*scale)+'px';
+ [jump,run].forEach(el=>{el.style.minWidth=(72*scale)+'px';el.style.minHeight=(48*scale)+'px';el.style.fontSize=(14*scale)+'px'});
+ bar.querySelectorAll('.slot').forEach(el=>{el.style.height=(56*scale)+'px';el.style.fontSize=(10*scale)+'px'});
+ for(const el of controlElements()){
+  const p=controlLayout.positions&&controlLayout.positions[el.id];
+  if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y)){
+   el.style.left=(clamp(p.x,0,1)*W)+'px';el.style.top=(clamp(p.y,0,1)*H)+'px';
+   el.style.right='auto';el.style.bottom='auto';el.style.transform='scale('+scale+')';el.style.transformOrigin='top left';
+  }else{
+   el.style.left='';el.style.top='';el.style.right='';el.style.bottom='';
+   el.style.transform=el.id==='hotbar'?'translateX(-50%) scale('+scale+')':'scale('+scale+')';
+   el.style.transformOrigin='center';
+  }
+ }
+}
+function beginControlEdit(){
+ layoutOriginal=JSON.parse(JSON.stringify(controlLayout));layoutEditing=true;gameActive=false;
+ screens.forEach(sc=>$(sc).classList.add('hidden'));
+ $('gameUI').classList.remove('hidden');$('hotbar').classList.remove('hidden');
+ $('controlEditBar').classList.remove('hidden');document.body.classList.add('layoutEditing');applyControlLayout();
+}
+function finishControlEdit(save){
+ if(!save&&layoutOriginal)controlLayout=layoutOriginal;
+ if(save)saveControlLayout();
+ layoutEditing=false;dragControl=null;document.body.classList.remove('layoutEditing');$('controlEditBar').classList.add('hidden');
+ $('gameUI').classList.add('hidden');showScreen('settingsScreen');applyControlLayout();
+}
+for(const el of controlElements()){
+ el.addEventListener('pointerdown',e=>{
+  if(!layoutEditing)return;
+  e.preventDefault();e.stopPropagation();const r=el.getBoundingClientRect();
+  dragControl={el,pointerId:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top};
+  try{el.setPointerCapture(e.pointerId)}catch(_){}
+ });
+ el.addEventListener('pointermove',e=>{
+  if(!layoutEditing||!dragControl||dragControl.el!==el||dragControl.pointerId!==e.pointerId)return;
+  const left=clamp(e.clientX-dragControl.dx,0,Math.max(0,W-el.offsetWidth));
+  const top=clamp(e.clientY-dragControl.dy,0,Math.max(0,H-el.offsetHeight));
+  el.style.left=left+'px';el.style.top=top+'px';el.style.right='auto';el.style.bottom='auto';
+  el.style.transform='scale('+(controlLayout.scale||1)+')';el.style.transformOrigin='top left';
+ });
+ const end=e=>{
+  if(!layoutEditing||!dragControl||dragControl.el!==el||dragControl.pointerId!==e.pointerId)return;
+  const r=el.getBoundingClientRect();controlLayout.positions=controlLayout.positions||{};
+  controlLayout.positions[el.id]={x:clamp(r.left/W,0,1),y:clamp(r.top/H,0,1)};dragControl=null;
+ };
+ el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+}
+$('editControlsBtn').addEventListener('click',beginControlEdit);
+$('saveControlLayout').addEventListener('click',()=>finishControlEdit(true));
+$('cancelControlLayout').addEventListener('click',()=>finishControlEdit(false));
+window.addEventListener('resize',()=>{if(!layoutEditing)applyControlLayout()});
+function exportControllerLayout(){
+ const body=JSON.stringify({format:'ogame-controller',version:1,layout:controlLayout});
+ if(window.NativeBridge&&NativeBridge.exportController){NativeBridge.exportController('O-Game-Controller',body);return}
+ const a=document.createElement('a'),u=URL.createObjectURL(new Blob([body],{type:'application/json'}));a.href=u;a.download='O-Game.controller';a.click();setTimeout(()=>URL.revokeObjectURL(u),1200);
+}
+window.receiveControllerFile=function(raw){
+ try{
+  const data=JSON.parse(raw),layout=data&&data.layout;
+  if(!data||data.format!=='ogame-controller'||data.version!==1||!layout||typeof layout!=='object')throw new Error('bad');
+  const scale=Number(layout.scale);if(!Number.isFinite(scale)||scale<.65||scale>1.35)throw new Error('size');
+  const positions={};
+  for(const id of ['stick','jumpBtn','runBtn','hotbar']){
+   const p=layout.positions&&layout.positions[id];
+   if(p&&Number.isFinite(Number(p.x))&&Number.isFinite(Number(p.y)))positions[id]={x:clamp(Number(p.x),0,1),y:clamp(Number(p.y),0,1)};
+  }
+  controlLayout={scale,positions};saveControlLayout();applyControlLayout();notify(t('controllerImported'));
+ }catch(e){notify(t('badController'))}
+};
+window.onControllerExportResult=function(ok){notify(ok?t('controllerExported'):t('badController'))};
+$('exportControllerBtn').addEventListener('click',exportControllerLayout);
+$('importControllerBtn').addEventListener('click',()=>{if(window.NativeBridge&&NativeBridge.importController)NativeBridge.importController();else $('controllerFile').click()});
+$('controllerFile').addEventListener('change',e=>{const file=e.target.files&&e.target.files[0];if(!file)return;const r=new FileReader();r.onload=()=>receiveControllerFile(String(r.result||''));r.readAsText(file);e.target.value=''});
+applyControlLayout();
+
+function renderHostWorldList(){
+ const box=$('hostWorldList');box.innerHTML='';box.classList.remove('hidden');
+ if(!worlds.length){const p=document.createElement('p');p.className='empty';p.textContent=t('emptyWorlds');box.appendChild(p);return}
+ const title=document.createElement('p');title.className='sub';title.textContent=t('hostPickWorld');box.appendChild(title);
+ worlds.forEach(w=>{const b=document.createElement('button');b.className='secondary';b.style.width='100%';b.style.margin='5px 0';b.textContent=w.name;b.onclick=()=>hostWorld(w.id);box.appendChild(b)});
+}
+function hostWorld(id){
+ if(!window.NativeBridge||!NativeBridge.startHosting){$('lanStatusText').textContent='LAN networking is not available';return}
+ startWorld(id);lanMode='host';remotePlayers=[];$('lanStatusText').textContent=t('hosting');
+ const shared={...currentWorld,id:currentWorld.lanSourceId||currentWorld.id};
+ NativeBridge.startHosting(JSON.stringify(shared));NativeBridge.publishState(JSON.stringify(localPlayerState()));NativeBridge.publishWorld(JSON.stringify(shared));
+}
+function findLanRooms(){
+ $('lanRooms').innerHTML='';$('lanStatusText').textContent=t('searching');
+ if(window.NativeBridge&&NativeBridge.findLanRooms)NativeBridge.findLanRooms();
+}
+function joinLanRoom(room){
+ if(!window.NativeBridge||!NativeBridge.joinLanRoom)return;
+ lanMode='client';$('lanStatusText').textContent=t('searching');
+ NativeBridge.joinLanRoom(room.host,Number(room.port),'Player');
+}
+function renderLanRooms(rooms){
+ const box=$('lanRooms');box.innerHTML='';
+ if(!rooms.length){const p=document.createElement('p');p.className='empty';p.textContent=t('noRooms');box.appendChild(p);return}
+ rooms.forEach(room=>{const row=document.createElement('div');row.className='worldRow';const name=document.createElement('div');name.className='worldName';name.textContent=room.name;const btn=document.createElement('button');btn.className='smallBtn';btn.textContent=t('open');btn.onclick=()=>joinLanRoom(room);row.append(name,btn);box.appendChild(row)});
+}
+window.onLanRooms=function(raw){try{renderLanRooms(JSON.parse(raw||'[]'))}catch(e){renderLanRooms([])}};
+window.onLanStatus=function(status,detail){
+ if(status==='hosting'){lanMode='host';$('lanStatusText').textContent=t('hosting')+(detail?' · '+detail:'')}
+ else if(status==='searching')$('lanStatusText').textContent=t('searching');
+ else if(status==='connected')$('lanStatusText').textContent=t('connected');
+ else if(status==='offline'){$('lanStatusText').textContent=t('offline');if(lanMode!=='offline')lanMode='offline'}
+ else if(status==='error')$('lanStatusText').textContent=detail||t('offline');
+};
+$('hostRoomBtn').addEventListener('click',renderHostWorldList);
+$('findRoomsBtn').addEventListener('click',findLanRooms);
+window.onLanSnapshot=function(raw){
+ try{
+  const snapshot=JSON.parse(raw||'{}');
+  if(snapshot.world&&snapshot.world.id){
+   const src=snapshot.world;
+   if(lanMode==='client'&&(!currentWorld||!currentWorld.lanSourceId)&&!gameActive){
+    const local={...src,id:'lan-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),lanSourceId:src.id,
+     name:String(src.name||'LAN World'),x:(Number(src.x)||0)+2.5,z:(Number(src.z)||0)+2.5,
+     blocks:Array.isArray(src.blocks)?src.blocks.slice():[],holes:Array.isArray(src.holes)?src.holes.slice():[],companion:null};
+    worlds.push(local);persistWorlds();startWorld(local.id);
+   }else if(currentWorld&&(currentWorld.id===src.id||currentWorld.lanSourceId===src.id)){
+    applyingRemoteWorld=true;currentWorld.blocks=Array.isArray(src.blocks)?src.blocks.slice():[];
+    currentWorld.holes=Array.isArray(src.holes)?src.holes.slice():[];persistWorlds();applyingRemoteWorld=false;
+   }
+  }
+  remotePlayers=[...(snapshot.host?[snapshot.host]:[]),...(snapshot.peers||[])].filter(p=>p&&p.id&&p.id!==localPlayerId);
+ }catch(e){}
+};
+function localPlayerState(){
+ return {id:localPlayerId,name:'Player',x:px,z:pz,yaw,pitch,playerY,
+  playerColor:currentWorld&&currentWorld.playerColor||'#ffffff',
+  companion:currentWorld&&currentWorld.companion?{x:currentWorld.companion.x,z:currentWorld.companion.z}:null};
+}
+function drawRemoteCube(peer){
+ const x=Number(peer.x)||0,z=Number(peer.z)||0,y=Math.max(0,Number(peer.playerY)||0),a=.5;
+ const verts=[[x-a,y,z-a],[x+a,y,z-a],[x+a,y,z+a],[x-a,y,z+a],
+  [x-a,y+1,z-a],[x+a,y+1,z-a],[x+a,y+1,z+a],[x-a,y+1,z+a]].map(p=>cameraPoint(...p));
+ const faces=faceIndices.map(ids=>{const pts=ids.map(i=>verts[i]);return{pts,depth:pts.reduce((n,p)=>n+p[2],0)/pts.length}});
+ faces.sort((a,b)=>b.depth-a.depth);
+ for(const face of faces){const poly=clipNear(face.pts);if(poly.length<3)continue;ctx.beginPath();
+  poly.forEach((p,i)=>{const X=W/2+focal*p[0]/p[2],Y=H/2-focal*p[1]/p[2];if(i===0)ctx.moveTo(X,Y);else ctx.lineTo(X,Y)});
+  ctx.closePath();ctx.fillStyle=peer.playerColor||'#29aaff';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();
+ }
+}
+function drawRemotePlayers(){
+ for(const peer of remotePlayers){
+  if(!Number.isFinite(Number(peer.x))||!Number.isFinite(Number(peer.z)))continue;
+  drawRemoteCube(peer);
+  if(peer.companion&&Number.isFinite(Number(peer.companion.x))&&Number.isFinite(Number(peer.companion.z))){
+   const p=cameraPoint(Number(peer.companion.x),.62,Number(peer.companion.z));if(p[2]<=NEAR)continue;
+   const x=W/2+focal*p[0]/p[2],y=H/2-focal*p[1]/p[2],r=clamp(focal*.23/p[2],2,28),white=Math.floor(performance.now()/1000)%2===0;
+   ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=white?'#fff':'#000';ctx.fill();ctx.strokeStyle=white?'#111':'#fff';ctx.lineWidth=2;ctx.stroke();
+  }
+ }
+}
+
+function frame(now){let dt=Math.min((now-lastFrame)/1000,.05);lastFrame=now;if(gameActive&&currentWorld){updatePlayer(dt);updateCompanion(dt);if(lanMode!=='offline'&&window.NativeBridge&&NativeBridge.publishState&&now-lastNetSend>120){NativeBridge.publishState(JSON.stringify(localPlayerState()));lastNetSend=now}if(now-lastSave>1000){saveCurrentWorld();lastSave=now}draw()}requestAnimationFrame(frame)}requestAnimationFrame(frame);
+applyControlLayout();
 $('worldNameInput').value=t('newWorld');showScreen('mainMenu');
 </script></body></html>
