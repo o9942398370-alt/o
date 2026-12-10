@@ -140,6 +140,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void publishChat(String json) {
+            publishChatMessage(json);
+        }
+
+        @JavascriptInterface
         public void stopLan() {
             runOnUiThread(MainActivity.this::stopLanInternal);
         }
@@ -385,6 +390,9 @@ public class MainActivity extends Activity {
                     roomWorld = world.toString();
                     broadcastSnapshot(true);
                 }
+            } else if ("chat".equals(type)) {
+                JSONObject chat = message.optJSONObject("data");
+                if (chat != null) broadcastChat(chat);
             }
         } catch (Exception ignored) {}
     }
@@ -404,6 +412,36 @@ public class MainActivity extends Activity {
                     synchronized (writer) { writer.println(message.toString()); }
                 }
             }
+        } catch (Exception ignored) {}
+    }
+
+    private void publishChatMessage(String json) {
+        if (json == null || json.length() > 5000) return;
+        try {
+            JSONObject chat = new JSONObject(json);
+            ServerSocket server = serverSocket;
+            if (server != null && !server.isClosed()) {
+                broadcastChat(chat);
+            } else {
+                PrintWriter writer = outgoingWriter;
+                if (writer != null) {
+                    JSONObject message = new JSONObject();
+                    message.put("type", "chat");
+                    message.put("data", chat);
+                    synchronized (writer) { writer.println(message.toString()); }
+                }
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void broadcastChat(JSONObject chat) {
+        try {
+            JSONObject packet = new JSONObject();
+            packet.put("type", "chat");
+            packet.put("data", chat);
+            String line = packet.toString();
+            for (ClientSession client : clients) client.send(line);
+            postSnapshot(line);
         } catch (Exception ignored) {}
     }
 
